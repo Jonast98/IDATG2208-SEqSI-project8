@@ -1,7 +1,4 @@
 __pycache__/
-runs/
 runs_smoke/
-results/
-figures/
 data/
 *.pt

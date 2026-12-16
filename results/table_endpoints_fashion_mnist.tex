@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Fashion-MNIST: endpoints in \% (mean $\pm$ 95\% $t$ half-width, five seeds). Affine, clipped and non-affine scores weight each family equally; CIFAR-10-C averages three corruptions over severities 1--5 with equal weight. Spat./inv.: mean over the paper's spatially varying affine and contrast-inversion conditions. ECE: expected calibration error over the affine conditions (lower is better).}
+\label{tab:endpoints-fashion_mnist}
+\begin{tabular}{lcccccc}
+\toprule
+Variant & Clean & Affine & Clipped & Non-affine & Spat./inv. & ECE \\
+\midrule
+Standard & $90.5{\pm}0.3$ & $65.2{\pm}3.0$ & $68.2{\pm}1.7$ & $86.6{\pm}1.0$ & $13.3{\pm}0.7$ & $21.7{\pm}3.9$ \\
+SEqSI & $91.1{\pm}0.2$ & $91.1{\pm}0.2$ & $87.4{\pm}0.1$ & $86.6{\pm}0.5$ & $43.2{\pm}2.4$ & $5.5{\pm}0.1$ \\
+Standard + aug. & $90.8{\pm}0.5$ & $89.4{\pm}0.7$ & $85.4{\pm}0.5$ & $88.1{\pm}0.7$ & $38.6{\pm}7.3$ & $2.0{\pm}0.3$ \\
+Standard + wide aug. & $90.4{\pm}0.6$ & $90.1{\pm}0.7$ & $86.6{\pm}0.3$ & $87.5{\pm}0.5$ & $50.0{\pm}1.8$ & $1.0{\pm}0.1$ \\
+Standard + std. & $91.7{\pm}0.5$ & $91.7{\pm}0.5$ & $88.0{\pm}0.4$ & $88.2{\pm}0.2$ & $29.0{\pm}1.1$ & $1.5{\pm}0.3$ \\
+SEqSI + aug. & $91.1{\pm}0.2$ & $91.1{\pm}0.2$ & $87.3{\pm}0.2$ & $86.5{\pm}0.5$ & $42.8{\pm}2.0$ & $5.3{\pm}0.1$ \\
+\midrule
+Scale only & $90.3{\pm}0.2$ & $76.2{\pm}2.1$ & $77.3{\pm}1.4$ & $87.1{\pm}0.5$ & $20.3{\pm}1.2$ & $15.2{\pm}1.9$ \\
+Shift only & $91.2{\pm}0.4$ & $89.3{\pm}0.4$ & $84.1{\pm}0.6$ & $86.3{\pm}0.3$ & $46.2{\pm}6.6$ & $2.3{\pm}0.2$ \\
+Standard, reflect & $90.6{\pm}0.3$ & $68.7{\pm}2.3$ & $69.7{\pm}1.6$ & $86.8{\pm}0.8$ & $14.5{\pm}0.9$ & $16.0{\pm}2.1$ \\
+\midrule
+Standard, shallow & $86.4{\pm}0.1$ & $55.4{\pm}1.0$ & $61.3{\pm}0.9$ & $81.4{\pm}0.3$ & $12.1{\pm}0.1$ & $25.9{\pm}0.9$ \\
+SEqSI, shallow & $87.3{\pm}0.2$ & $87.3{\pm}0.2$ & $83.7{\pm}0.1$ & $83.1{\pm}0.5$ & $34.4{\pm}3.2$ & $8.3{\pm}0.1$ \\
+Standard, deep & $91.3{\pm}0.2$ & $68.4{\pm}2.1$ & $70.0{\pm}1.2$ & $87.4{\pm}0.7$ & $13.9{\pm}0.6$ & $21.1{\pm}1.9$ \\
+SEqSI, deep & $92.0{\pm}0.2$ & $92.0{\pm}0.2$ & $87.4{\pm}0.8$ & $86.5{\pm}0.6$ & $54.4{\pm}2.9$ & $4.8{\pm}0.2$ \\
+\midrule
+Standard + BN & $93.7{\pm}0.2$ & $61.5{\pm}4.7$ & $71.2{\pm}1.2$ & $80.6{\pm}1.8$ & $15.3{\pm}1.3$ & $26.4{\pm}5.1$ \\
+SEqSI + BN & $93.9{\pm}0.2$ & $90.9{\pm}0.7$ & $84.7{\pm}0.3$ & $79.3{\pm}1.8$ & $43.1{\pm}4.3$ & $3.7{\pm}0.4$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,86 @@
+{
+ "dataset": "fashion_mnist",
+ "variant": "scale_only",
+ "seed": 137,
+ "epochs": 15,
+ "best_epoch": 15,
+ "seconds": 28.15789008140564,
+ "device": "NVIDIA GeForce RTX 3080 Ti",
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 0.884295933815759,
+   "val_accuracy": 0.7450000047683716
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.5389725325226501,
+   "val_accuracy": 0.8395000100135803
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.4453464593216246,
+   "val_accuracy": 0.8446666598320007
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.390074029954199,
+   "val_accuracy": 0.8619999885559082
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.35696475437871067,
+   "val_accuracy": 0.8824999928474426
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.33308060842426823,
+   "val_accuracy": 0.8849999904632568
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.3117967046921157,
+   "val_accuracy": 0.8784999847412109
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.2949978420754227,
+   "val_accuracy": 0.8891666531562805
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.2773528149320507,
+   "val_accuracy": 0.8913333415985107
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.25975588951569556,
+   "val_accuracy": 0.8946666717529297
+  },
+  {
+   "epoch": 11,
+   "train_loss": 0.24527328716250327,
+   "val_accuracy": 0.9021666646003723
+  },
+  {
+   "epoch": 12,
+   "train_loss": 0.22994961276331877,
+   "val_accuracy": 0.9073333144187927
+  },
+  {
+   "epoch": 13,
+   "train_loss": 0.2185839217979098,
+   "val_accuracy": 0.9083333611488342
+  },
+  {
+   "epoch": 14,
+   "train_loss": 0.20899553749170552,
+   "val_accuracy": 0.9098333120346069
+  },
+  {
+   "epoch": 15,
+   "train_loss": 0.2042800977542961,
+   "val_accuracy": 0.9111666679382324
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{All 54 prespecified paired comparisons (percentage points, 95\% paired $t$ interval). $p$: paired $t$ test; $p_{\mathrm{Holm}}$: Holm correction over all comparisons, $^*$ below 0.05; sign-flip: exact paired permutation test (smallest attainable value 0.0625 with five seeds). C10: CIFAR-10; FMNIST: Fashion-MNIST; endpoints as in \cref{tab:endpoints-cifar10}.}
+\label{tab:tests}
+\begin{tabular}{lllcccc}
+\toprule
+Data & Contrast & Endpoint & Difference & $p$ & $p_{\mathrm{Holm}}$ & Sign-flip \\
+\midrule
+C10 & SEqSI $-$ Standard & Clean & $+0.5$ [-1.1, +2.1] & 0.4092 & 1.0000 & 0.4375 \\
+C10 & SEqSI $-$ Standard & Affine & $+17.0$ [+14.1, +19.9] & 0.0001 & 0.0032$^*$ & 0.0625 \\
+C10 & SEqSI $-$ Standard & ECE & $-2.0$ [-3.2, -0.9] & 0.0071 & 0.1701 & 0.0625 \\
+C10 & SEqSI $-$ Standard & Non-affine & $-3.2$ [-6.3, -0.1] & 0.0473 & 0.7100 & 0.0625 \\
+C10 & Standard + aug. $-$ Standard & Affine & $+13.4$ [+11.7, +15.2] & 0.0000 & 0.0014$^*$ & 0.0625 \\
+C10 & Standard + wide aug. $-$ Standard & Affine & $+13.2$ [+10.4, +15.9] & 0.0002 & 0.0071$^*$ & 0.0625 \\
+C10 & Standard + std. $-$ Standard & Affine & $+19.9$ [+17.8, +22.0] & 0.0000 & 0.0006$^*$ & 0.0625 \\
+C10 & SEqSI $-$ Standard + aug. & Affine & $+3.6$ [+2.0, +5.1] & 0.0031 & 0.0834 & 0.0625 \\
+C10 & SEqSI $-$ Standard + wide aug. & Affine & $+3.9$ [+3.0, +4.7] & 0.0003 & 0.0101$^*$ & 0.0625 \\
+C10 & SEqSI $-$ Standard + std. & Affine & $-2.9$ [-4.7, -1.1] & 0.0114 & 0.2616 & 0.0625 \\
+C10 & SEqSI $-$ Standard + aug. & Non-affine & $-5.0$ [-8.3, -1.7] & 0.0139 & 0.2986 & 0.0625 \\
+C10 & SEqSI $-$ Standard + wide aug. & Non-affine & $-6.4$ [-8.7, -4.2] & 0.0014 & 0.0410$^*$ & 0.0625 \\
+C10 & SEqSI $-$ Standard + std. & Non-affine & $-2.7$ [-4.8, -0.5] & 0.0255 & 0.4327 & 0.0625 \\
+C10 & SEqSI + aug. $-$ SEqSI & Clean & $-0.2$ [-0.9, +0.5] & 0.4200 & 1.0000 & 0.4375 \\
+C10 & SEqSI + aug. $-$ SEqSI & Affine & $-0.2$ [-0.9, +0.5] & 0.4200 & 1.0000 & 0.4375 \\
+C10 & SEqSI + aug. $-$ SEqSI & Non-affine & $-0.6$ [-1.6, +0.4] & 0.1859 & 1.0000 & 0.1875 \\
+C10 & SEqSI $-$ Scale only & Affine & $+7.4$ [+4.7, +10.0] & 0.0016 & 0.0455$^*$ & 0.0625 \\
+C10 & SEqSI $-$ Shift only & Affine & $+5.6$ [+4.2, +7.0] & 0.0004 & 0.0124$^*$ & 0.0625 \\
+C10 & Standard, reflect $-$ Standard & Affine & $-0.6$ [-2.0, +0.7] & 0.2681 & 1.0000 & 0.3125 \\
+C10 & SEqSI $-$ Standard, reflect & Affine & $+17.6$ [+14.8, +20.4] & 0.0001 & 0.0026$^*$ & 0.0625 \\
+C10 & SEqSI, shallow $-$ Standard, shallow & Affine & $+21.0$ [+19.7, +22.4] & 0.0000 & 0.0001$^*$ & 0.0625 \\
+C10 & Standard, shallow $-$ Standard & Affine & $-15.8$ [-18.3, -13.3] & 0.0001 & 0.0027$^*$ & 0.0625 \\
+C10 & SEqSI, deep $-$ Standard, deep & Affine & $+10.0$ [+7.7, +12.4] & 0.0003 & 0.0105$^*$ & 0.0625 \\
+C10 & Standard, deep $-$ Standard & Affine & $+9.2$ [+5.3, +13.1] & 0.0029 & 0.0808 & 0.0625 \\
+C10 & SEqSI + BN $-$ SEqSI & Affine & $+6.0$ [+5.2, +6.9] & 0.0000 & 0.0015$^*$ & 0.0625 \\
+C10 & Standard + BN $-$ Standard & Affine & $+7.5$ [+4.1, +10.9] & 0.0037 & 0.0921 & 0.0625 \\
+C10 & SEqSI $-$ Standard & CIFAR-10-C & $-4.7$ [-8.3, -1.1] & 0.0216 & 0.4096 & 0.0625 \\
+C10 & Standard + std. $-$ Standard & CIFAR-10-C & $-1.3$ [-3.5, +0.9] & 0.1813 & 1.0000 & 0.2500 \\
+FMNIST & SEqSI $-$ Standard & Clean & $+0.6$ [+0.1, +1.1] & 0.0300 & 0.4797 & 0.0625 \\
+FMNIST & SEqSI $-$ Standard & Affine & $+25.8$ [+22.8, +28.9] & 0.0000 & 0.0009$^*$ & 0.0625 \\
+FMNIST & SEqSI $-$ Standard & ECE & $-16.3$ [-20.2, -12.3] & 0.0003 & 0.0120$^*$ & 0.0625 \\
+FMNIST & SEqSI $-$ Standard & Non-affine & $+0.1$ [-1.1, +1.2] & 0.8738 & 1.0000 & 0.8750 \\
+FMNIST & Standard + aug. $-$ Standard & Affine & $+24.1$ [+21.1, +27.2] & 0.0000 & 0.0012$^*$ & 0.0625 \\
+FMNIST & Standard + wide aug. $-$ Standard & Affine & $+24.9$ [+21.9, +27.8] & 0.0000 & 0.0009$^*$ & 0.0625 \\
+FMNIST & Standard + std. $-$ Standard & Affine & $+26.5$ [+23.4, +29.5] & 0.0000 & 0.0009$^*$ & 0.0625 \\
+FMNIST & SEqSI $-$ Standard + aug. & Affine & $+1.7$ [+1.1, +2.3] & 0.0012 & 0.0385$^*$ & 0.0625 \\
+FMNIST & SEqSI $-$ Standard + wide aug. & Affine & $+1.0$ [+0.3, +1.6] & 0.0138 & 0.2986 & 0.0625 \\
+FMNIST & SEqSI $-$ Standard + std. & Affine & $-0.6$ [-1.1, -0.1] & 0.0239 & 0.4308 & 0.0625 \\
+FMNIST & SEqSI $-$ Standard + aug. & Non-affine & $-1.5$ [-2.1, -0.8] & 0.0032 & 0.0834 & 0.0625 \\
+FMNIST & SEqSI $-$ Standard + wide aug. & Non-affine & $-0.9$ [-1.5, -0.3] & 0.0136 & 0.2986 & 0.0625 \\
+FMNIST & SEqSI $-$ Standard + std. & Non-affine & $-1.5$ [-2.0, -1.1] & 0.0008 & 0.0255$^*$ & 0.0625 \\
+FMNIST & SEqSI + aug. $-$ SEqSI & Clean & $+0.0$ [-0.2, +0.3] & 0.8401 & 1.0000 & 0.8750 \\
+FMNIST & SEqSI + aug. $-$ SEqSI & Affine & $+0.0$ [-0.2, +0.3] & 0.8401 & 1.0000 & 0.8750 \\
+FMNIST & SEqSI + aug. $-$ SEqSI & Non-affine & $-0.1$ [-0.3, +0.1] & 0.2611 & 1.0000 & 0.3125 \\
+FMNIST & SEqSI $-$ Scale only & Affine & $+14.8$ [+12.6, +17.1] & 0.0001 & 0.0022$^*$ & 0.0625 \\
+FMNIST & SEqSI $-$ Shift only & Affine & $+1.7$ [+1.2, +2.2] & 0.0007 & 0.0228$^*$ & 0.0625 \\
+FMNIST & Standard, reflect $-$ Standard & Affine & $+3.4$ [-0.5, +7.4] & 0.0742 & 1.0000 & 0.1250 \\
+FMNIST & SEqSI $-$ Standard, reflect & Affine & $+22.4$ [+20.0, +24.8] & 0.0000 & 0.0007$^*$ & 0.0625 \\
+FMNIST & SEqSI, shallow $-$ Standard, shallow & Affine & $+31.8$ [+30.8, +32.9] & 0.0000 & 0.0000$^*$ & 0.0625 \\
+FMNIST & Standard, shallow $-$ Standard & Affine & $-9.8$ [-12.8, -6.8] & 0.0008 & 0.0263$^*$ & 0.0625 \\
+FMNIST & SEqSI, deep $-$ Standard, deep & Affine & $+23.6$ [+21.5, +25.7] & 0.0000 & 0.0003$^*$ & 0.0625 \\
+FMNIST & Standard, deep $-$ Standard & Affine & $+3.2$ [-0.7, +7.0] & 0.0851 & 1.0000 & 0.1250 \\
+FMNIST & SEqSI + BN $-$ SEqSI & Affine & $-0.2$ [-0.8, +0.4] & 0.3632 & 1.0000 & 0.3750 \\
+FMNIST & Standard + BN $-$ Standard & Affine & $-3.7$ [-8.4, +1.1] & 0.0968 & 1.0000 & 0.1250 \\
+\bottomrule
+\end{tabular}
+\end{table}

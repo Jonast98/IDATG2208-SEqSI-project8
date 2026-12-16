@@ -1,0 +1,26 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Float64 check on all 10\,000 test images: largest share of changed predictions (\%) over five seeds for the paper's shift, scale and combined settings, and the largest relative deviation $\|f(\lambda x+\mu)-\lambda f(x)\|_\infty / \|\lambda f(x)\|_\infty$.}
+\label{tab:invariance}
+\begin{tabular}{llcccc}
+\toprule
+Data & Variant & Shift & Scale & Both & Max. deviation \\
+\midrule
+CIFAR-10 & Standard & 90.23 & 62.68 & 90.80 & 1.5e+02 \\
+CIFAR-10 & SEqSI & 0.00 & 0.00 & 0.00 & 1.2e-12 \\
+CIFAR-10 & SEqSI + aug. & 0.00 & 0.00 & 0.00 & 1.8e-12 \\
+CIFAR-10 & SEqSI, shallow & 0.00 & 0.00 & 0.00 & 1.7e-12 \\
+CIFAR-10 & Scale only & 92.47 & 0.00 & 90.02 & 2.7e+02 \\
+CIFAR-10 & Shift only & 0.00 & 57.75 & 83.68 & 1.7e+01 \\
+CIFAR-10 & SEqSI + BN & 0.00 & 89.46 & 89.45 & 2.3e+01 \\
+Fashion-MNIST & Standard & 90.15 & 22.78 & 89.95 & 9.9e+01 \\
+Fashion-MNIST & SEqSI & 0.00 & 0.00 & 0.00 & 2.6e-13 \\
+Fashion-MNIST & SEqSI + aug. & 0.00 & 0.00 & 0.00 & 3.2e-13 \\
+Fashion-MNIST & SEqSI, shallow & 0.00 & 0.00 & 0.00 & 2.5e-13 \\
+Fashion-MNIST & Scale only & 90.49 & 0.00 & 94.48 & 1.7e+02 \\
+Fashion-MNIST & Shift only & 0.00 & 11.80 & 58.32 & 4.6e+01 \\
+Fashion-MNIST & SEqSI + BN & 0.00 & 72.64 & 54.15 & 2.5e+01 \\
+\bottomrule
+\end{tabular}
+\end{table}

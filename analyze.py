@@ -398,16 +398,17 @@ def figure_cifar10c(values, info, out):
 
 
 def figure_effects(tests, out):
+    short = {"cifar10": "C10", "fashion_mnist": "FMNIST"}
     fig, ax = plt.subplots(figsize=(7, 0.19 * len(tests) + 0.8))
     y = np.arange(len(tests))[::-1]
     for yi, t in zip(y, tests):
         color = "#1f77b4" if t["dataset"] == "cifar10" else "#d62728"
         ax.plot([t["ci_low"], t["ci_high"]], [yi, yi], color=color, lw=1)
         ax.plot(t["difference"], yi, "o", ms=4, color=color, mfc=color if t["significant"] else "white")
-    ax.set_yticks(y, [f"{DATASET_NAMES[t['dataset']][:7]}: {NAMES[t['left']]} $-$ {NAMES[t['right']]}, "
+    ax.set_yticks(y, [f"{short[t['dataset']]}: {NAMES[t['left']]} $-$ {NAMES[t['right']]}, "
                       f"{t['endpoint'].replace('_', ' ')}" for t in tests], fontsize=6)
     ax.axvline(0, color="black", lw=0.5)
-    ax.set_xlabel("difference (percentage points), 95% paired interval; filled: Holm-adjusted p < 0.05")
+    ax.set_xlabel("difference (pp), 95% paired interval; filled: Holm-adjusted $p < 0.05$", fontsize=8)
     fig.tight_layout()
     fig.savefig(out / "effects.pdf")
     plt.close(fig)

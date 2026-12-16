@@ -44,6 +44,10 @@ ENDPOINTS = {
     "local": "Spatially varying accuracy",
 }
 
+
+SHORT_ENDPOINTS = {"clean": "Clean", "affine": "Affine", "affine_ece": "ECE", "clipped": "Clipped",
+                   "nonaffine": "Non-affine", "cifar10c": "CIFAR-10-C", "local": "Local"}
+
 # Prespecified comparisons (left minus right). One Holm family over both datasets.
 CONTRASTS = [
     # Does the architecture help, and does it cost clean accuracy? (E, C)
@@ -191,11 +195,11 @@ def paired_tests(values, info):
 # ---------------------------------------------------------------- tables
 
 def fmt(mean, half, digits=1):
-    return f"${mean:.{digits}f} \\pm {half:.{digits}f}$"
+    return f"${mean:.{digits}f}{{\\pm}}{half:.{digits}f}$"
 
 
-def table(path, caption, label, header, rows, columns):
-    lines = ["\\begin{table}[t]", "\\centering", "\\small", f"\\caption{{{caption}}}", f"\\label{{{label}}}",
+def table(path, caption, label, header, rows, columns, size="\\small"):
+    lines = ["\\begin{table}[t]", "\\centering", size, f"\\caption{{{caption}}}", f"\\label{{{label}}}",
              f"\\begin{{tabular}}{{{columns}}}", "\\toprule", " & ".join(header) + " \\\\", "\\midrule"]
     for row in rows:
         lines.append("\\midrule" if row == "midrule" else " & ".join(row) + " \\\\")
@@ -233,9 +237,11 @@ def write_tables(values, info, tests, invariance, out):
         table(out / f"table_endpoints_{dataset}.tex",
               f"{DATASET_NAMES[dataset]}: endpoints in \\% (mean $\\pm$ 95\\% $t$ half-width, five seeds). "
               "Affine, clipped and non-affine scores weight each family equally; CIFAR-10-C averages three "
-              "corruptions over severities 1--5 with equal weight.",
-              f"tab:endpoints-{dataset}", ["Variant"] + [ENDPOINTS[n].replace(" accuracy", "") for n in names],
-              rows, "l" + "c" * len(names))
+              "corruptions over severities 1--5 with equal weight. Local: spatially varying affine changes. "
+              "ECE: expected calibration error over the affine conditions (lower is better).",
+              f"tab:endpoints-{dataset}", ["Variant"] + [SHORT_ENDPOINTS[n] for n in names],
+              rows, "l" + "c" * len(names), size="\\footnotesize\n\\setlength{\\tabcolsep}{3.5pt}")
+
 
     # Paired tests.
     rows = [[DATASET_NAMES[t["dataset"]], f"{NAMES[t['left']]} $-$ {NAMES[t['right']]}",

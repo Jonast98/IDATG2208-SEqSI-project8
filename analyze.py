@@ -1,0 +1,468 @@
+"""Summaries over seeds, prespecified paired tests with Holm correction, figures and LaTeX tables.
+
+Reads results/metrics_<dataset>.csv, results/invariance_<dataset>.csv and the training histories,
+and writes everything the report uses to results/ and figures/.
+
+The contrasts in CONTRASTS were fixed before any test-set result was computed.
+"""
+import argparse
+import csv
+import itertools
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import matplotlib
+import numpy as np
+from scipy import stats
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+DATASETS = ("cifar10", "fashion_mnist")
+DATASET_NAMES = {"cifar10": "CIFAR-10", "fashion_mnist": "Fashion-MNIST"}
+MAIN = ("standard", "seqsi", "standard_aug", "standard_std", "seqsi_aug")
+NAMES = {
+    "standard": "Standard", "seqsi": "SEqSI", "standard_aug": "Standard + aug.",
+    "standard_std": "Standard + std.", "seqsi_aug": "SEqSI + aug.", "scale_only": "Scale only",
+    "shift_only": "Shift only", "standard_reflect": "Standard, reflect", "standard_shallow": "Standard, shallow",
+    "seqsi_shallow": "SEqSI, shallow", "standard_bn": "Standard + BN", "seqsi_bn": "SEqSI + BN",
+}
+COLORS = {"standard": "#4c4c4c", "seqsi": "#1f77b4", "standard_aug": "#ff7f0e",
+          "standard_std": "#2ca02c", "seqsi_aug": "#9467bd"}
+
+# Endpoints, each one number per trained model.
+ENDPOINTS = {
+    "clean": "Clean accuracy",
+    "affine": "Affine accuracy",
+    "affine_ece": "Affine ECE",
+    "clipped": "Clipped affine accuracy",
+    "nonaffine": "Non-affine accuracy",
+    "cifar10c": "CIFAR-10-C accuracy",
+    "local": "Spatially varying accuracy",
+}
+
+# Prespecified comparisons (left minus right). One Holm family over both datasets.
+CONTRASTS = [
+    # Does the architecture help, and does it cost clean accuracy? (E, C)
+    ("seqsi", "standard", "clean"), ("seqsi", "standard", "affine"), ("seqsi", "standard", "affine_ece"),
+    ("seqsi", "standard", "nonaffine"),
+    # Book-based alternatives against the baseline and against SEqSI (B)
+    ("standard_aug", "standard", "affine"), ("standard_std", "standard", "affine"),
+    ("seqsi", "standard_aug", "affine"), ("seqsi", "standard_std", "affine"),
+    ("seqsi", "standard_aug", "nonaffine"), ("seqsi", "standard_std", "nonaffine"),
+    # Combination with augmentation (A)
+    ("seqsi_aug", "seqsi", "clean"), ("seqsi_aug", "seqsi", "affine"), ("seqsi_aug", "seqsi", "nonaffine"),
+    # One constraint at a time, and the padding control (A)
+    ("seqsi", "scale_only", "affine"), ("seqsi", "shift_only", "affine"),
+    ("standard_reflect", "standard", "affine"), ("seqsi", "standard_reflect", "affine"),
+    # Depth and batch normalization (D)
+    ("seqsi_shallow", "standard_shallow", "affine"), ("standard_shallow", "standard", "affine"),
+    ("seqsi_bn", "seqsi", "affine"), ("standard_bn", "standard", "affine"),
+]
+CIFAR_ONLY_CONTRASTS = [("seqsi", "standard", "cifar10c"), ("standard_std", "standard", "cifar10c")]
+
+# Table 3 of the paper, models trained without photometric augmentation: (Standard, SEqSI)
+PAPER_TABLE3 = {
+    "original": (91.7, 91.2), "paper_shift": (51.1, 91.2), "paper_scale_below_1": (68.0, 91.2),
+    "paper_scale_above_1": (91.0, 91.2), "paper_affine": (64.1, 91.2),
+    "paper_spatial_affine": (31.8, 72.5), "paper_contrast_inversion": (9.6, 56.5),
+    "paper_noise_low": (90.8, 90.1), "paper_noise_high": (19.0, 15.2),
+    "paper_gamma_darken": (74.3, 79.9), "paper_gamma_lighten": (85.9, 90.3),
+}
+PAPER_NAMES = {
+    "original": "Original", "paper_shift": "Shift", "paper_scale_below_1": "Scale ($<1$)",
+    "paper_scale_above_1": "Scale ($>1$)", "paper_affine": "Affine",
+    "paper_spatial_affine": "Spatially varying affine", "paper_contrast_inversion": "Contrast inversion",
+    "paper_noise_low": "Noise (low)", "paper_noise_high": "Noise (high)",
+    "paper_gamma_darken": "Gamma (darken)", "paper_gamma_lighten": "Gamma (lighten)",
+}
+
+
+# ---------------------------------------------------------------- loading and endpoints
+
+def read_csv(path):
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def load_metrics(results):
+    """metric[(dataset, variant, condition, name)] -> {seed: value}; also condition info."""
+    values, info = defaultdict(dict), {}
+    for dataset in DATASETS:
+        for row in read_csv(Path(results) / f"metrics_{dataset}.csv"):
+            for name in ("accuracy", "agreement", "confidence", "ece", "nll"):
+                values[(dataset, row["variant"], row["condition"], name)][int(row["seed"])] = float(row[name])
+            info[(dataset, row["condition"])] = (row["group"], row["family"], float(row["level"]))
+    return values, info
+
+
+def conditions_in(info, dataset, group, family=None):
+    return sorted((c for (d, c), (g, f, _) in info.items()
+                   if d == dataset and g == group and (family is None or f == family)),
+                  key=lambda c: info[(dataset, c)][2])
+
+
+def endpoint(values, info, dataset, variant, name, seed):
+    """One summary number per model. Families are weighted equally, levels within a family equally."""
+    def mean_over(conditions, metric="accuracy"):
+        return float(np.mean([values[(dataset, variant, c, metric)][seed] for c in conditions]))
+
+    def family_balanced(group, metric="accuracy"):
+        families = sorted({f for (d, c), (g, f, _) in info.items() if d == dataset and g == group})
+        return float(np.mean([mean_over(conditions_in(info, dataset, group, f), metric) for f in families]))
+
+    if name == "clean":
+        return values[(dataset, variant, "original", "accuracy")][seed]
+    if name == "affine":
+        return family_balanced("affine")
+    if name == "affine_ece":
+        return family_balanced("affine", "ece")
+    if name == "clipped":
+        return family_balanced("clipped")
+    if name == "nonaffine":
+        return family_balanced("nonaffine")
+    if name == "cifar10c":
+        return family_balanced("cifar10c")
+    if name == "local":
+        return mean_over(conditions_in(info, dataset, "paper_local"))
+    raise KeyError(name)
+
+
+def seeds_of(values, dataset, variant):
+    return sorted(values[(dataset, variant, "original", "accuracy")])
+
+
+# ---------------------------------------------------------------- statistics
+
+def mean_ci(sample):
+    """Mean and half-width of the two-sided 95% t interval."""
+    sample = np.asarray(sample, dtype=float)
+    if len(sample) < 2:
+        return float(sample.mean()), float("nan")
+    half = stats.t.ppf(0.975, len(sample) - 1) * sample.std(ddof=1) / np.sqrt(len(sample))
+    return float(sample.mean()), float(half)
+
+
+def sign_flip_p(differences):
+    """Exact two-sided p-value of the paired sign-flip test (all 2^n sign patterns)."""
+    d = np.asarray(differences, dtype=float)
+    observed = abs(d.mean())
+    patterns = np.array(list(itertools.product((1, -1), repeat=len(d))))
+    return float(np.mean(np.abs((patterns * d).mean(axis=1)) >= observed - 1e-12))
+
+
+def holm(p_values):
+    """Holm-adjusted p-values, in the original order."""
+    order = np.argsort(p_values)
+    adjusted, running = np.empty(len(p_values)), 0.0
+    for rank, index in enumerate(order):
+        running = max(running, min(1.0, (len(p_values) - rank) * p_values[index]))
+        adjusted[index] = running
+    return adjusted
+
+
+def paired_tests(values, info):
+    rows = []
+    for dataset in DATASETS:
+        contrasts = CONTRASTS + (CIFAR_ONLY_CONTRASTS if dataset == "cifar10" else [])
+        for left, right, name in contrasts:
+            seeds = sorted(set(seeds_of(values, dataset, left)) & set(seeds_of(values, dataset, right)))
+            scale = 100.0  # percentage points
+            a = np.array([endpoint(values, info, dataset, left, name, s) for s in seeds]) * scale
+            b = np.array([endpoint(values, info, dataset, right, name, s) for s in seeds]) * scale
+            difference, half = mean_ci(a - b)
+            p = float(stats.ttest_rel(a, b).pvalue) if np.any(a != b) else 1.0
+            rows.append({"dataset": dataset, "left": left, "right": right, "endpoint": name,
+                         "n": len(seeds), "difference": difference, "ci_low": difference - half,
+                         "ci_high": difference + half, "p": p, "sign_flip_p": sign_flip_p(a - b)})
+    for row, adjusted in zip(rows, holm(np.array([r["p"] for r in rows]))):
+        row["p_holm"] = float(adjusted)
+        row["significant"] = bool(adjusted < 0.05)
+    return rows
+
+
+# ---------------------------------------------------------------- tables
+
+def fmt(mean, half, digits=1):
+    return f"${mean:.{digits}f} \\pm {half:.{digits}f}$"
+
+
+def table(path, caption, label, header, rows, columns):
+    lines = ["\\begin{table}[t]", "\\centering", "\\small", f"\\caption{{{caption}}}", f"\\label{{{label}}}",
+             f"\\begin{{tabular}}{{{columns}}}", "\\toprule", " & ".join(header) + " \\\\", "\\midrule"]
+    for row in rows:
+        lines.append("\\midrule" if row == "midrule" else " & ".join(row) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
+    Path(path).write_text("\n".join(lines))
+
+
+def write_tables(values, info, tests, invariance, out):
+    # Reproduction against the paper (CIFAR-10).
+    rows = []
+    for condition, (paper_standard, paper_seqsi) in PAPER_TABLE3.items():
+        ours = [mean_ci(np.array(list(values[("cifar10", v, condition, "accuracy")].values())) * 100)
+                for v in ("standard", "seqsi")]
+        rows.append([PAPER_NAMES[condition], fmt(*ours[0]), f"{paper_standard:.1f}", fmt(*ours[1]),
+                     f"{paper_seqsi:.1f}"])
+    table(out / "table_paper.tex",
+          "CIFAR-10 test accuracy (\\%) on the paper's random per-image conditions. Ours: small CNN, mean "
+          "$\\pm$ 95\\% $t$ half-width over five seeds; paper: ResNet-20-style network, Table~3 of "
+          "\\citet{messaoudi2026affine}, no photometric augmentation.",
+          "tab:paper", ["Condition", "Standard (ours)", "Standard (paper)", "SEqSI (ours)", "SEqSI (paper)"],
+          rows, "lcccc")
+
+    # Endpoints for every variant.
+    for dataset in DATASETS:
+        names = ["clean", "affine", "clipped", "nonaffine"] + (["cifar10c"] if dataset == "cifar10" else []) + \
+                ["local", "affine_ece"]
+        rows = []
+        for variant in NAMES:
+            if variant in ("scale_only", "standard_shallow"):
+                rows.append("midrule")
+            seeds = seeds_of(values, dataset, variant)
+            rows.append([NAMES[variant]] + [
+                fmt(*mean_ci([100 * endpoint(values, info, dataset, variant, n, s) for s in seeds]))
+                for n in names])
+        table(out / f"table_endpoints_{dataset}.tex",
+              f"{DATASET_NAMES[dataset]}: endpoints in \\% (mean $\\pm$ 95\\% $t$ half-width, five seeds). "
+              "Affine, clipped and non-affine scores weight each family equally; CIFAR-10-C averages three "
+              "corruptions over severities 1--5 with equal weight.",
+              f"tab:endpoints-{dataset}", ["Variant"] + [ENDPOINTS[n].replace(" accuracy", "") for n in names],
+              rows, "l" + "c" * len(names))
+
+    # Paired tests.
+    rows = [[DATASET_NAMES[t["dataset"]], f"{NAMES[t['left']]} $-$ {NAMES[t['right']]}",
+             ENDPOINTS[t["endpoint"]], f"${t['difference']:+.2f}$ [{t['ci_low']:+.2f}, {t['ci_high']:+.2f}]",
+             f"{t['p']:.4f}", f"{t['p_holm']:.4f}" + ("$^*$" if t["significant"] else ""),
+             f"{t['sign_flip_p']:.4f}"] for t in tests]
+    table(out / "table_tests.tex",
+          f"All {len(tests)} prespecified paired comparisons (percentage points, 95\\% paired $t$ interval). "
+          "$p$: paired $t$ test; $p_{\\mathrm{Holm}}$: Holm correction over all comparisons, $^*$ below 0.05; "
+          "sign-flip: exact paired permutation test (smallest attainable value 0.0625 with five seeds).",
+          "tab:tests", ["Data", "Contrast", "Endpoint", "Difference", "$p$", "$p_{\\mathrm{Holm}}$", "Sign-flip"],
+          rows, "lllcccc")
+
+    # Numerical invariance check.
+    rows = []
+    for dataset in DATASETS:
+        for variant in ("standard", "seqsi", "seqsi_aug", "seqsi_shallow", "scale_only", "shift_only", "seqsi_bn"):
+            subset = [r for r in invariance if r["dataset"] == dataset and r["variant"] == variant]
+            if not subset:
+                continue
+            shift = [r for r in subset if float(r["scale"]) == 1]
+            scale = [r for r in subset if float(r["shift"]) == 0]
+            both = [r for r in subset if float(r["scale"]) != 1 and float(r["shift"]) != 0]
+            worst = lambda group, key: max(float(r[key]) for r in group)
+            rows.append([DATASET_NAMES[dataset], NAMES[variant]] +
+                        [f"{worst(g, 'changed_percent'):.2f}" for g in (shift, scale, both)] +
+                        [f"{worst(subset, 'max_relative_deviation'):.1e}"])
+    table(out / "table_invariance.tex",
+          "Float64 check on all 10\\,000 test images: largest share of changed predictions (\\%) over five "
+          "seeds for the paper's shift, scale and combined settings, and the largest relative deviation "
+          "$\\|f(\\lambda x+\\mu)-\\lambda f(x)\\|_\\infty / \\|\\lambda f(x)\\|_\\infty$.",
+          "tab:invariance", ["Data", "Variant", "Shift", "Scale", "Both", "Max. deviation"], rows, "llcccc")
+
+
+# ---------------------------------------------------------------- figures
+
+def curve(values, dataset, variant, conditions, metric="accuracy"):
+    means, halves = zip(*[mean_ci(100 * np.array(list(values[(dataset, variant, c, metric)].values())))
+                          for c in conditions])
+    return np.array(means), np.array(halves)
+
+
+def plot_lines(ax, x, values, dataset, variants, conditions, metric="accuracy"):
+    for variant in variants:
+        mean, half = curve(values, dataset, variant, conditions, metric)
+        ax.plot(x, mean, marker="o", ms=3, lw=1.3, color=COLORS.get(variant), label=NAMES[variant])
+        ax.fill_between(x, mean - half, mean + half, color=COLORS.get(variant), alpha=0.18, lw=0)
+
+
+def affine_axes(info, dataset, group):
+    shifts = conditions_in(info, dataset, group, "shift")
+    scales = conditions_in(info, dataset, group, "scale")
+    shift_x = [info[(dataset, c)][2] for c in shifts]
+    scale_x = [info[(dataset, c)][2] for c in scales]
+    # insert the original images at shift 0 and scale 1
+    shift_conditions = sorted(shifts + ["original"], key=lambda c: 0 if c == "original" else info[(dataset, c)][2])
+    shift_x = sorted(shift_x + [0.0])
+    scale_conditions = sorted(scales + ["original"], key=lambda c: 1 if c == "original" else info[(dataset, c)][2])
+    scale_x = sorted(scale_x + [1.0])
+    return (shift_x, shift_conditions), (scale_x, scale_conditions)
+
+
+def figure_affine(values, info, out):
+    fig, axes = plt.subplots(2, 2, figsize=(7, 4.6), sharey="row")
+    for row, dataset in enumerate(DATASETS):
+        (sx, sc), (kx, kc) = affine_axes(info, dataset, "affine")
+        plot_lines(axes[row, 0], sx, values, dataset, MAIN, sc)
+        plot_lines(axes[row, 1], kx, values, dataset, MAIN, kc)
+        axes[row, 1].set_xscale("log", base=2)
+        axes[row, 0].set_ylabel(f"{DATASET_NAMES[dataset]}\naccuracy (%)")
+    axes[1, 0].set_xlabel("brightness shift $\\mu$")
+    axes[1, 1].set_xlabel("contrast scale $\\lambda$")
+    axes[0, 0].legend(fontsize=7, frameon=False, loc="lower center")
+    fig.tight_layout()
+    fig.savefig(out / "affine_accuracy.pdf")
+    plt.close(fig)
+
+
+def figure_calibration(values, info, out):
+    variants = ("standard", "seqsi", "standard_aug", "standard_std")
+    fig, axes = plt.subplots(2, 2, figsize=(7, 4.4), sharex=True)
+    for column, dataset in enumerate(DATASETS):
+        _, (kx, kc) = affine_axes(info, dataset, "affine")
+        plot_lines(axes[0, column], kx, values, dataset, variants, kc, "confidence")
+        plot_lines(axes[1, column], kx, values, dataset, variants, kc, "ece")
+        axes[0, column].set_title(DATASET_NAMES[dataset], fontsize=9)
+        axes[1, column].set_xscale("log", base=2)
+        axes[1, column].set_xlabel("contrast scale $\\lambda$")
+    axes[0, 0].set_ylabel("mean confidence (%)")
+    axes[1, 0].set_ylabel("ECE (%)")
+    axes[0, 0].legend(fontsize=7, frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "calibration.pdf")
+    plt.close(fig)
+
+
+def figure_clipping(values, info, out):
+    fig, axes = plt.subplots(1, 2, figsize=(7, 2.6), sharey=True)
+    for column, dataset in enumerate(DATASETS):
+        clipped = conditions_in(info, dataset, "clipped")
+        symbol = {"shift": "$\\mu$", "scale": "$\\lambda$"}
+        labels = [f"{symbol[info[(dataset, c)][1]]}={info[(dataset, c)][2]:g}" for c in clipped]
+        width = 0.8 / len(MAIN)
+        for k, variant in enumerate(MAIN):
+            losses = []
+            for c in clipped:
+                unclipped = c.replace("clipped_", "affine_")
+                seeds = sorted(values[(dataset, variant, c, "accuracy")])
+                losses.append(mean_ci([100 * (values[(dataset, variant, c, "accuracy")][s]
+                                              - values[(dataset, variant, unclipped, "accuracy")][s]) for s in seeds]))
+            mean, half = map(np.array, zip(*losses))
+            x = np.arange(len(clipped)) + (k - (len(MAIN) - 1) / 2) * width
+            axes[column].bar(x, mean, width, yerr=half, color=COLORS[variant], label=NAMES[variant],
+                             error_kw={"lw": 0.6})
+        axes[column].set_xticks(np.arange(len(clipped)), labels, rotation=60, fontsize=7)
+        axes[column].axhline(0, color="black", lw=0.5)
+        axes[column].set_title(DATASET_NAMES[dataset], fontsize=9)
+    axes[0].set_ylabel("accuracy change\nfrom clipping (pp)")
+    axes[0].legend(fontsize=6, frameon=False, ncol=2)
+    fig.tight_layout()
+    fig.savefig(out / "clipping.pdf")
+    plt.close(fig)
+
+
+def figure_nonaffine(values, info, out):
+    families = ("gamma", "noise", "blur", "jpeg")
+    fig, axes = plt.subplots(2, 4, figsize=(7.5, 3.8))
+    for row, dataset in enumerate(DATASETS):
+        for column, family in enumerate(families):
+            conditions = conditions_in(info, dataset, "nonaffine", family)
+            x = [info[(dataset, c)][2] for c in conditions]
+            plot_lines(axes[row, column], x, values, dataset, MAIN, conditions)
+            if row == 0:
+                axes[row, column].set_title(family, fontsize=9)
+            if family == "jpeg":
+                axes[row, column].invert_xaxis()
+        axes[row, 0].set_ylabel(f"{DATASET_NAMES[dataset]}\naccuracy (%)")
+    axes[0, 0].legend(fontsize=6, frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "nonaffine.pdf")
+    plt.close(fig)
+
+
+def figure_cifar10c(values, info, out):
+    corruptions = sorted({info[("cifar10", c)][1] for c in conditions_in(info, "cifar10", "cifar10c")})
+    fig, axes = plt.subplots(1, len(corruptions), figsize=(7, 2.3), sharey=True)
+    for ax, corruption in zip(axes, corruptions):
+        conditions = conditions_in(info, "cifar10", "cifar10c", corruption)
+        plot_lines(ax, range(1, len(conditions) + 1), values, "cifar10", MAIN, conditions)
+        ax.set_title(corruption.replace("_", " "), fontsize=9)
+        ax.set_xlabel("severity")
+    axes[0].set_ylabel("accuracy (%)")
+    axes[0].legend(fontsize=6, frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "cifar10c.pdf")
+    plt.close(fig)
+
+
+def figure_effects(tests, out):
+    fig, ax = plt.subplots(figsize=(7, 0.19 * len(tests) + 0.8))
+    y = np.arange(len(tests))[::-1]
+    for yi, t in zip(y, tests):
+        color = "#1f77b4" if t["dataset"] == "cifar10" else "#d62728"
+        ax.plot([t["ci_low"], t["ci_high"]], [yi, yi], color=color, lw=1)
+        ax.plot(t["difference"], yi, "o", ms=4, color=color, mfc=color if t["significant"] else "white")
+    ax.set_yticks(y, [f"{DATASET_NAMES[t['dataset']][:7]}: {NAMES[t['left']]} $-$ {NAMES[t['right']]}, "
+                      f"{t['endpoint'].replace('_', ' ')}" for t in tests], fontsize=6)
+    ax.axvline(0, color="black", lw=0.5)
+    ax.set_xlabel("difference (percentage points), 95% paired interval; filled: Holm-adjusted p < 0.05")
+    fig.tight_layout()
+    fig.savefig(out / "effects.pdf")
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------- compute report
+
+def compute_report(runs, results):
+    hours = defaultdict(float)
+    device = set()
+    for path in Path(runs).glob("*/*/seed*/history.json"):
+        history = json.loads(path.read_text())
+        hours[history["dataset"]] += history["seconds"] / 3600
+        device.add(history["device"])
+    report = {"device": sorted(device), "training_hours": dict(hours)}
+    for dataset in DATASETS:
+        timing = Path(results) / f"evaluation_time_{dataset}.json"
+        if timing.exists():
+            t = json.loads(timing.read_text())
+            report[f"evaluation_hours_{dataset}"] = (t["evaluation_seconds"] + t["invariance_seconds"]) / 3600
+    report["total_hours"] = sum(hours.values()) + sum(v for k, v in report.items() if k.startswith("evaluation_hours"))
+    return report
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--results", default="results")
+    parser.add_argument("--runs", default="runs")
+    parser.add_argument("--figures", default="figures")
+    args = parser.parse_args()
+    results, figures = Path(args.results), Path(args.figures)
+    figures.mkdir(parents=True, exist_ok=True)
+
+    values, info = load_metrics(results)
+    invariance = [dict(r, dataset=d) for d in DATASETS for r in read_csv(results / f"invariance_{d}.csv")]
+    tests = paired_tests(values, info)
+
+    with open(results / "paired_tests.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(tests[0]))
+        writer.writeheader()
+        writer.writerows(tests)
+    summary = []
+    for (dataset, variant, condition, metric), by_seed in sorted(values.items()):
+        mean, half = mean_ci(list(by_seed.values()))
+        summary.append({"dataset": dataset, "variant": variant, "condition": condition, "metric": metric,
+                        "n": len(by_seed), "mean": mean, "ci95_half_width": half})
+    with open(results / "summary.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(summary[0]))
+        writer.writeheader()
+        writer.writerows(summary)
+
+    write_tables(values, info, tests, invariance, results)
+    for make in (figure_affine, figure_calibration, figure_clipping, figure_nonaffine, figure_cifar10c):
+        make(values, info, figures)
+    figure_effects(tests, figures)
+    report = compute_report(args.runs, results)
+    (results / "compute.json").write_text(json.dumps(report, indent=1))
+
+    significant = sum(t["significant"] for t in tests)
+    print(f"{len(tests)} prespecified comparisons, {significant} significant after Holm correction")
+    print(f"compute: {report['total_hours']:.2f} GPU hours on {', '.join(report['device'])}")
+
+
+if __name__ == "__main__":
+    main()

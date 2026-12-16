@@ -243,16 +243,18 @@ def write_tables(values, info, tests, invariance, out):
               rows, "l" + "c" * len(names), size="\\footnotesize\n\\setlength{\\tabcolsep}{3.5pt}")
 
     # Paired tests.
-    rows = [[DATASET_NAMES[t["dataset"]], f"{NAMES[t['left']]} $-$ {NAMES[t['right']]}",
-             ENDPOINTS[t["endpoint"]], f"${t['difference']:+.2f}$ [{t['ci_low']:+.2f}, {t['ci_high']:+.2f}]",
+    short = {"cifar10": "C10", "fashion_mnist": "FMNIST"}
+    rows = [[short[t["dataset"]], f"{NAMES[t['left']]} $-$ {NAMES[t['right']]}",
+             SHORT_ENDPOINTS[t["endpoint"]], f"${t['difference']:+.1f}$ [{t['ci_low']:+.1f}, {t['ci_high']:+.1f}]",
              f"{t['p']:.4f}", f"{t['p_holm']:.4f}" + ("$^*$" if t["significant"] else ""),
              f"{t['sign_flip_p']:.4f}"] for t in tests]
     table(out / "table_tests.tex",
           f"All {len(tests)} prespecified paired comparisons (percentage points, 95\\% paired $t$ interval). "
           "$p$: paired $t$ test; $p_{\\mathrm{Holm}}$: Holm correction over all comparisons, $^*$ below 0.05; "
-          "sign-flip: exact paired permutation test (smallest attainable value 0.0625 with five seeds).",
+          "sign-flip: exact paired permutation test (smallest attainable value 0.0625 with five seeds). "
+          "C10: CIFAR-10; FMNIST: Fashion-MNIST; endpoints as in \\cref{tab:endpoints-cifar10}.",
           "tab:tests", ["Data", "Contrast", "Endpoint", "Difference", "$p$", "$p_{\\mathrm{Holm}}$", "Sign-flip"],
-          rows, "lllcccc")
+          rows, "lllcccc", size="\\scriptsize")
 
     # Numerical invariance check.
     rows = []

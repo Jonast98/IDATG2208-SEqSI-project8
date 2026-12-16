@@ -95,10 +95,10 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def load_metrics(results):
+def load_metrics(results, datasets=DATASETS):
     """metric[(dataset, variant, condition, name)] -> {seed: value}; also condition info."""
     values, info = defaultdict(dict), {}
-    for dataset in DATASETS:
+    for dataset in datasets:
         for row in read_csv(Path(results) / f"metrics_{dataset}.csv"):
             for name in ("accuracy", "agreement", "confidence", "ece", "nll"):
                 values[(dataset, row["variant"], row["condition"], name)][int(row["seed"])] = float(row[name])
@@ -423,29 +423,60 @@ def figure_effects(tests, out):
 
 # ---------------------------------------------------------------- compute report
 
-def compute_report(runs, results):
-    hours = defaultdict(float)
-    device = set()
+def gpu_hours(runs, results):
+    """Training and evaluation hours per dataset, and the GPU names, for one set of runs."""
+    training, evaluation, device = defaultdict(float), {}, set()
     for path in Path(runs).glob("*/*/seed*/history.json"):
         history = json.loads(path.read_text())
-        hours[history["dataset"]] += history["seconds"] / 3600
+        training[history["dataset"]] += history["seconds"] / 3600
         device.add(history["device"])
-    report = {"device": sorted(device), "training_hours": dict(hours)}
     for dataset in DATASETS:
         timing = Path(results) / f"evaluation_time_{dataset}.json"
         if timing.exists():
             t = json.loads(timing.read_text())
-            report[f"evaluation_hours_{dataset}"] = (t["evaluation_seconds"] + t["invariance_seconds"]) / 3600
-    report["total_hours"] = sum(hours.values()) + sum(v for k, v in report.items() if k.startswith("evaluation_hours"))
-    rows = [[DATASET_NAMES[d], f"{hours[d]:.2f}", f"{report.get(f'evaluation_hours_{d}', float('nan')):.2f}"]
-            for d in DATASETS]
-    rows.append(["Total", f"{sum(hours.values()):.2f}",
-                 f"{sum(v for k, v in report.items() if k.startswith('evaluation_hours')):.2f}"])
+            evaluation[dataset] = (t["evaluation_seconds"] + t["invariance_seconds"]) / 3600
+    return training, evaluation, device
+
+
+def compute_report(runs, results, long_runs, long_results):
+    training, evaluation, device = gpu_hours(runs, results)
+    parts = [(DATASET_NAMES[d], training[d], evaluation.get(d, 0.0)) for d in DATASETS]
+    report = {"training_hours": dict(training), "evaluation_hours": evaluation}
+    if Path(long_runs).exists():
+        long_training, long_evaluation, long_device = gpu_hours(long_runs, long_results)
+        device |= long_device
+        parts.append(("CIFAR-10, 100 epochs", long_training["cifar10"], long_evaluation.get("cifar10", 0.0)))
+        report["exploratory_training_hours"] = dict(long_training)
+        report["exploratory_evaluation_hours"] = long_evaluation
+    report["device"] = sorted(device)
+    total_training, total_evaluation = sum(p[1] for p in parts), sum(p[2] for p in parts)
+    report["total_hours"] = total_training + total_evaluation
+    rows = [[name, f"{t:.2f}", f"{e:.2f}"] for name, t, e in parts]
+    rows += ["midrule", ["Total", f"{total_training:.2f}", f"{total_evaluation:.2f}"]]
     table(Path(results) / "table_compute.tex",
-          f"Recorded wall-clock GPU hours on one {', '.join(sorted(device))}: training including per-epoch "
+          f"Recorded wall-clock GPU hours on one {', '.join(report['device'])}: training including per-epoch "
           f"validation, and test evaluation including the float64 check. Total: {report['total_hours']:.2f} h.",
-          "tab:compute", ["Dataset", "Training", "Evaluation"], rows, "lcc")
+          "tab:compute", ["Runs", "Training", "Evaluation"], rows, "lcc")
     return report
+
+
+def write_long_table(values, info, long_results, out):
+    """Exploratory check: the CIFAR-10 endpoints after 30 and 100 epochs, for the seeds run for 100 epochs."""
+    long_values, long_info = load_metrics(long_results, ("cifar10",))
+    names = ["clean", "affine", "nonaffine", "cifar10c", "local", "affine_ece"]
+    rows = []
+    for variant in sorted({v for (_, v, _, _) in long_values}, key=list(NAMES).index):
+        if rows:
+            rows.append("midrule")
+        seeds = seeds_of(long_values, "cifar10", variant)
+        for epochs, v, i in ((30, values, info), (100, long_values, long_info)):
+            rows.append([NAMES[variant], str(epochs)] + [
+                fmt(*mean_ci([100 * endpoint(v, i, "cifar10", variant, n, s) for s in seeds])) for n in names])
+    table(out / "table_long.tex",
+          "Exploratory check on CIFAR-10: endpoints in \\% after 30 and 100 epochs for the same three seeds "
+          "(5, 7, 42), mean $\\pm$ 95\\% $t$ half-width. Columns as in \\cref{tab:endpoints-cifar10}.",
+          "tab:long", ["Variant", "Epochs"] + [SHORT_ENDPOINTS[n] for n in names], rows, "lc" + "c" * len(names),
+          size="\\footnotesize\n\\setlength{\\tabcolsep}{3.5pt}")
 
 
 # ---------------------------------------------------------------- main
@@ -455,6 +486,8 @@ def main():
     parser.add_argument("--results", default="results")
     parser.add_argument("--runs", default="runs")
     parser.add_argument("--figures", default="figures")
+    parser.add_argument("--long-runs", default="runs_long", help="exploratory 100-epoch runs, if present")
+    parser.add_argument("--long-results", default="results_long")
     args = parser.parse_args()
     results, figures = Path(args.results), Path(args.figures)
     figures.mkdir(parents=True, exist_ok=True)
@@ -481,7 +514,9 @@ def main():
     for make in (figure_affine, figure_calibration, figure_clipping, figure_nonaffine, figure_cifar10c):
         make(values, info, figures)
     figure_effects(tests, figures)
-    report = compute_report(args.runs, results)
+    if (Path(args.long_results) / "metrics_cifar10.csv").exists():
+        write_long_table(values, info, args.long_results, results)
+    report = compute_report(args.runs, results, args.long_runs, args.long_results)
     (results / "compute.json").write_text(json.dumps(report, indent=1))
 
     significant = sum(t["significant"] for t in tests)

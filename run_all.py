@@ -10,6 +10,8 @@ import subprocess
 import sys
 
 DATASETS = ("cifar10", "fashion_mnist")
+LONG_VARIANTS = ("standard", "seqsi", "standard_bn")
+LONG_SEEDS = ("5", "7", "42")
 
 
 def run(*arguments):
@@ -29,6 +31,11 @@ def main():
             run("train.py", "--dataset", dataset, "--data-root", args.data_root)
         for dataset in DATASETS:
             run("evaluate.py", "--dataset", dataset, "--data-root", args.data_root)
+        # Exploratory check, decided after the main results: three variants trained for 100 epochs.
+        run("train.py", "--dataset", "cifar10", "--data-root", args.data_root, "--out", "runs_long",
+            "--variants", *LONG_VARIANTS, "--seeds", *LONG_SEEDS, "--epochs", "100")
+        run("evaluate.py", "--dataset", "cifar10", "--data-root", args.data_root, "--runs", "runs_long",
+            "--out", "results_long")
     run("analyze.py")
 
 

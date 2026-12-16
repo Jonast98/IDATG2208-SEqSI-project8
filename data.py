@@ -9,6 +9,9 @@ from torchvision import datasets
 SPLIT_SEED = 2026
 VALIDATION_SIZE = {"cifar10": 5000, "fashion_mnist": 6000}
 IN_CHANNELS = {"cifar10": 3, "fashion_mnist": 1}
+# (scale range, shift range) for random intensity augmentation. "narrow" covers mild lighting
+# changes; "wide" uses the paper's evaluation ranges, as in its "Aff." augmentation.
+INTENSITY_RANGES = {"narrow": ((0.7, 1.3), (-0.3, 0.3)), "wide": ((0.0, 4.0), (-2.0, 2.0))}
 
 
 def to_tensor(images):
@@ -58,10 +61,9 @@ def random_crop_flip(x, pad=4):
     return out
 
 
-def random_intensity(x, scale=(0.7, 1.3), shift=(-0.3, 0.3)):
+def random_intensity(x, scale, shift):
     """Random global contrast and brightness per image, x -> a*x + b, without clipping."""
     size = (x.shape[0], 1, 1, 1)
     a = torch.empty(size, device=x.device).uniform_(*scale)
     b = torch.empty(size, device=x.device).uniform_(*shift)
     return a * x + b
-

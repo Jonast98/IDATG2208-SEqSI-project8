@@ -52,7 +52,7 @@ def predict(model, x, batch_size=1000):
 def train_run(dataset, variant, seed, splits, device, epochs):
     set_seed(seed)
     model = models.build(variant, data.IN_CHANNELS[dataset]).to(device)
-    _, intensity_augmentation = models.VARIANTS[variant]
+    _, augmentation = models.VARIANTS[variant]
     x_train, y_train = (t.to(device) for t in splits["train"])
     x_val, y_val = splits["val"]
 
@@ -71,8 +71,8 @@ def train_run(dataset, variant, seed, splits, device, epochs):
             x, y = x_train[index], y_train[index]
             if dataset == "cifar10":
                 x = data.random_crop_flip(x)
-            if intensity_augmentation:
-                x = data.random_intensity(x)
+            if augmentation:
+                x = data.random_intensity(x, *data.INTENSITY_RANGES[augmentation])
             loss = F.cross_entropy(model(x), y)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()

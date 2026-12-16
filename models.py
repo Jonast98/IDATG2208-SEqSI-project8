@@ -59,23 +59,26 @@ class SmallCNN(nn.Module):
 
 SEQSI = {"bias": False, "zero_sum": True, "padding_mode": "reflect"}
 
-# name: (model settings, train with random intensity augmentation)
+# name: (model settings, intensity augmentation during training: None, "narrow" or "wide")
 VARIANTS = {
-    "standard": ({}, False),
-    "seqsi": (SEQSI, False),
+    "standard": ({}, None),
+    "seqsi": (SEQSI, None),
     # book-based alternatives (B) and their combination with SEqSI (A)
-    "standard_aug": ({}, True),
-    "standard_std": ({"standardize": True}, False),
-    "seqsi_aug": (SEQSI, True),
+    "standard_aug": ({}, "narrow"),
+    "standard_aug_wide": ({}, "wide"),
+    "standard_std": ({"standardize": True}, None),
+    "seqsi_aug": (SEQSI, "narrow"),
     # one constraint at a time, and reflection padding alone as an extra baseline
-    "scale_only": ({"bias": False, "padding_mode": "reflect"}, False),
-    "shift_only": ({"zero_sum": True, "padding_mode": "reflect"}, False),
-    "standard_reflect": ({"padding_mode": "reflect"}, False),
+    "scale_only": ({"bias": False, "padding_mode": "reflect"}, None),
+    "shift_only": ({"zero_sum": True, "padding_mode": "reflect"}, None),
+    "standard_reflect": ({"padding_mode": "reflect"}, None),
     # depth and batch normalization (D)
-    "standard_shallow": ({"depth": 1}, False),
-    "seqsi_shallow": ({**SEQSI, "depth": 1}, False),
-    "standard_bn": ({"batch_norm": True}, False),
-    "seqsi_bn": ({**SEQSI, "batch_norm": True}, False),
+    "standard_shallow": ({"depth": 1}, None),
+    "seqsi_shallow": ({**SEQSI, "depth": 1}, None),
+    "standard_deep": ({"depth": 3}, None),
+    "seqsi_deep": ({**SEQSI, "depth": 3}, None),
+    "standard_bn": ({"batch_norm": True}, None),
+    "seqsi_bn": ({**SEQSI, "batch_norm": True}, None),
 }
 
 

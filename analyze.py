@@ -24,9 +24,11 @@ DATASET_NAMES = {"cifar10": "CIFAR-10", "fashion_mnist": "Fashion-MNIST"}
 MAIN = ("standard", "seqsi", "standard_aug", "standard_std", "seqsi_aug")
 NAMES = {
     "standard": "Standard", "seqsi": "SEqSI", "standard_aug": "Standard + aug.",
-    "standard_std": "Standard + std.", "seqsi_aug": "SEqSI + aug.", "scale_only": "Scale only",
-    "shift_only": "Shift only", "standard_reflect": "Standard, reflect", "standard_shallow": "Standard, shallow",
-    "seqsi_shallow": "SEqSI, shallow", "standard_bn": "Standard + BN", "seqsi_bn": "SEqSI + BN",
+    "standard_aug_wide": "Standard + wide aug.", "standard_std": "Standard + std.", "seqsi_aug": "SEqSI + aug.",
+    "scale_only": "Scale only", "shift_only": "Shift only", "standard_reflect": "Standard, reflect",
+    "standard_shallow": "Standard, shallow", "seqsi_shallow": "SEqSI, shallow",
+    "standard_deep": "Standard, deep", "seqsi_deep": "SEqSI, deep",
+    "standard_bn": "Standard + BN", "seqsi_bn": "SEqSI + BN",
 }
 COLORS = {"standard": "#4c4c4c", "seqsi": "#1f77b4", "standard_aug": "#ff7f0e",
           "standard_std": "#2ca02c", "seqsi_aug": "#9467bd"}
@@ -48,9 +50,12 @@ CONTRASTS = [
     ("seqsi", "standard", "clean"), ("seqsi", "standard", "affine"), ("seqsi", "standard", "affine_ece"),
     ("seqsi", "standard", "nonaffine"),
     # Book-based alternatives against the baseline and against SEqSI (B)
-    ("standard_aug", "standard", "affine"), ("standard_std", "standard", "affine"),
-    ("seqsi", "standard_aug", "affine"), ("seqsi", "standard_std", "affine"),
-    ("seqsi", "standard_aug", "nonaffine"), ("seqsi", "standard_std", "nonaffine"),
+    ("standard_aug", "standard", "affine"), ("standard_aug_wide", "standard", "affine"),
+    ("standard_std", "standard", "affine"),
+    ("seqsi", "standard_aug", "affine"), ("seqsi", "standard_aug_wide", "affine"),
+    ("seqsi", "standard_std", "affine"),
+    ("seqsi", "standard_aug", "nonaffine"), ("seqsi", "standard_aug_wide", "nonaffine"),
+    ("seqsi", "standard_std", "nonaffine"),
     # Combination with augmentation (A)
     ("seqsi_aug", "seqsi", "clean"), ("seqsi_aug", "seqsi", "affine"), ("seqsi_aug", "seqsi", "nonaffine"),
     # One constraint at a time, and the padding control (A)
@@ -58,6 +63,7 @@ CONTRASTS = [
     ("standard_reflect", "standard", "affine"), ("seqsi", "standard_reflect", "affine"),
     # Depth and batch normalization (D)
     ("seqsi_shallow", "standard_shallow", "affine"), ("standard_shallow", "standard", "affine"),
+    ("seqsi_deep", "standard_deep", "affine"), ("standard_deep", "standard", "affine"),
     ("seqsi_bn", "seqsi", "affine"), ("standard_bn", "standard", "affine"),
 ]
 CIFAR_ONLY_CONTRASTS = [("seqsi", "standard", "cifar10c"), ("standard_std", "standard", "cifar10c")]
@@ -218,7 +224,7 @@ def write_tables(values, info, tests, invariance, out):
                 ["local", "affine_ece"]
         rows = []
         for variant in NAMES:
-            if variant in ("scale_only", "standard_shallow"):
+            if variant in ("scale_only", "standard_shallow", "standard_bn"):
                 rows.append("midrule")
             seeds = seeds_of(values, dataset, variant)
             rows.append([NAMES[variant]] + [
@@ -310,17 +316,20 @@ def figure_affine(values, info, out):
 
 def figure_calibration(values, info, out):
     variants = ("standard", "seqsi", "standard_aug", "standard_std")
-    fig, axes = plt.subplots(2, 2, figsize=(7, 4.4), sharex=True)
-    for column, dataset in enumerate(DATASETS):
-        _, (kx, kc) = affine_axes(info, dataset, "affine")
-        plot_lines(axes[0, column], kx, values, dataset, variants, kc, "confidence")
-        plot_lines(axes[1, column], kx, values, dataset, variants, kc, "ece")
-        axes[0, column].set_title(DATASET_NAMES[dataset], fontsize=9)
-        axes[1, column].set_xscale("log", base=2)
-        axes[1, column].set_xlabel("contrast scale $\\lambda$")
+    fig, axes = plt.subplots(2, 4, figsize=(7.5, 3.9), sharex="col")
+    for k, dataset in enumerate(DATASETS):
+        (sx, sc), (kx, kc) = affine_axes(info, dataset, "affine")
+        for j, (x, conditions, label) in enumerate([(sx, sc, "shift $\\mu$"), (kx, kc, "scale $\\lambda$")]):
+            column = 2 * k + j
+            plot_lines(axes[0, column], x, values, dataset, variants, conditions, "confidence")
+            plot_lines(axes[1, column], x, values, dataset, variants, conditions, "ece")
+            axes[0, column].set_title(DATASET_NAMES[dataset], fontsize=8)
+            axes[1, column].set_xlabel(label)
+            if j == 1:
+                axes[1, column].set_xscale("log", base=2)
     axes[0, 0].set_ylabel("mean confidence (%)")
     axes[1, 0].set_ylabel("ECE (%)")
-    axes[0, 0].legend(fontsize=7, frameon=False)
+    axes[0, 0].legend(fontsize=6, frameon=False)
     fig.tight_layout()
     fig.savefig(out / "calibration.pdf")
     plt.close(fig)
@@ -420,6 +429,14 @@ def compute_report(runs, results):
             t = json.loads(timing.read_text())
             report[f"evaluation_hours_{dataset}"] = (t["evaluation_seconds"] + t["invariance_seconds"]) / 3600
     report["total_hours"] = sum(hours.values()) + sum(v for k, v in report.items() if k.startswith("evaluation_hours"))
+    rows = [[DATASET_NAMES[d], f"{hours[d]:.2f}", f"{report.get(f'evaluation_hours_{d}', float('nan')):.2f}"]
+            for d in DATASETS]
+    rows.append(["Total", f"{sum(hours.values()):.2f}",
+                 f"{sum(v for k, v in report.items() if k.startswith('evaluation_hours')):.2f}"])
+    table(Path(results) / "table_compute.tex",
+          f"Recorded wall-clock GPU hours on one {', '.join(sorted(device))}: training including per-epoch "
+          f"validation, and test evaluation including the float64 check. Total: {report['total_hours']:.2f} h.",
+          "tab:compute", ["Dataset", "Training", "Evaluation"], rows, "lcc")
     return report
 
 

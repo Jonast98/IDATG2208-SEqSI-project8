@@ -41,12 +41,11 @@ ENDPOINTS = {
     "clipped": "Clipped affine accuracy",
     "nonaffine": "Non-affine accuracy",
     "cifar10c": "CIFAR-10-C accuracy",
-    "local": "Spatially varying accuracy",
+    "local": "Spatial and inversion accuracy",
 }
 
-
 SHORT_ENDPOINTS = {"clean": "Clean", "affine": "Affine", "affine_ece": "ECE", "clipped": "Clipped",
-                   "nonaffine": "Non-affine", "cifar10c": "CIFAR-10-C", "local": "Local"}
+                   "nonaffine": "Non-affine", "cifar10c": "CIFAR-10-C", "local": "Spat./inv."}
 
 # Prespecified comparisons (left minus right). One Holm family over both datasets.
 CONTRASTS = [
@@ -237,11 +236,11 @@ def write_tables(values, info, tests, invariance, out):
         table(out / f"table_endpoints_{dataset}.tex",
               f"{DATASET_NAMES[dataset]}: endpoints in \\% (mean $\\pm$ 95\\% $t$ half-width, five seeds). "
               "Affine, clipped and non-affine scores weight each family equally; CIFAR-10-C averages three "
-              "corruptions over severities 1--5 with equal weight. Local: spatially varying affine changes. "
-              "ECE: expected calibration error over the affine conditions (lower is better).",
+              "corruptions over severities 1--5 with equal weight. Spat./inv.: mean over the paper's spatially "
+              "varying affine and contrast-inversion conditions. ECE: expected calibration error over the affine "
+              "conditions (lower is better).",
               f"tab:endpoints-{dataset}", ["Variant"] + [SHORT_ENDPOINTS[n] for n in names],
               rows, "l" + "c" * len(names), size="\\footnotesize\n\\setlength{\\tabcolsep}{3.5pt}")
-
 
     # Paired tests.
     rows = [[DATASET_NAMES[t["dataset"]], f"{NAMES[t['left']]} $-$ {NAMES[t['right']]}",
@@ -344,7 +343,7 @@ def figure_calibration(values, info, out):
 def figure_clipping(values, info, out):
     fig, axes = plt.subplots(1, 2, figsize=(7, 2.6), sharey=True)
     for column, dataset in enumerate(DATASETS):
-        clipped = conditions_in(info, dataset, "clipped")
+        clipped = conditions_in(info, dataset, "clipped", "shift") + conditions_in(info, dataset, "clipped", "scale")
         symbol = {"shift": "$\\mu$", "scale": "$\\lambda$"}
         labels = [f"{symbol[info[(dataset, c)][1]]}={info[(dataset, c)][2]:g}" for c in clipped]
         width = 0.8 / len(MAIN)

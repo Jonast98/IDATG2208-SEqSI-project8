@@ -1,8 +1,8 @@
 # Install PyTorch for your platform first (CUDA build for GPU training): https://pytorch.org/get-started/locally/
-# Versions used for the reported results.
+# Exact versions used for the reported results (Python 3.11.2).
 torch==2.14.1
 torchvision==0.29.1
-numpy
-scipy
-matplotlib
-pillow
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.2
+pillow==13.0.0

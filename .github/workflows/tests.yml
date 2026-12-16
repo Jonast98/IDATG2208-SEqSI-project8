@@ -1,0 +1,22 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies (CPU build of PyTorch)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1 torchvision==0.29.1
+          pip install -r requirements.txt
+      - name: Run unit tests
+        run: python -m unittest discover tests -v
+      - name: Rebuild the report tables from the committed results and check they are unchanged
+        run: |
+          python run_all.py --analysis-only
+          git diff --exit-code -- results/*.tex

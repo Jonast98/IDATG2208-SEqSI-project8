@@ -3,6 +3,8 @@
 Random conditions draw their parameters from a generator seeded by the dataset and condition name,
 so every model is evaluated on exactly the same corrupted images.
 """
+
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 import io
 import math
 import zlib
@@ -18,10 +20,13 @@ CIFAR10C = ("gaussian_noise", "defocus_blur", "jpeg_compression")
 
 
 def generator(dataset, name):
+    """Random generator for one condition, the same in every run and for every model."""
+    # crc32 gives a fixed seed for a string; Python's hash() changes from run to run.
     return torch.Generator().manual_seed(zlib.crc32(f"{dataset}/{name}".encode()))
 
 
 def per_image(n, low, high, g):
+    """One uniform value in [low, high) per image, shaped to apply to the whole image."""
     return torch.empty(n, 1, 1, 1).uniform_(low, high, generator=g)
 
 
@@ -37,6 +42,7 @@ def linear_ramp(x, scale_range, shift_range, g):
     angle = torch.empty(n, 1, 1, 1).uniform_(0, 2 * math.pi, generator=g)
     xs = torch.linspace(-1, 1, w).view(1, 1, 1, w)
     ys = torch.linspace(-1, 1, h).view(1, 1, h, 1)
+    # Position of each pixel along the random direction, rescaled to [0, 1] within each image.
     projection = torch.cos(angle) * xs + torch.sin(angle) * ys
     low = projection.amin(dim=(2, 3), keepdim=True)
     high = projection.amax(dim=(2, 3), keepdim=True)
@@ -45,6 +51,7 @@ def linear_ramp(x, scale_range, shift_range, g):
 
 
 def jpeg(x, quality):
+    """Compress and decode each image as JPEG at the given quality."""
     out = []
     for image in (x * 255).round().clamp(0, 255).to(torch.uint8):
         array = image.permute(1, 2, 0).squeeze(-1).numpy()
@@ -57,6 +64,7 @@ def jpeg(x, quality):
 
 
 def blur(x, sigma):
+    """ Gaussian blur with a kernel that covers three standard deviations on each side"""
     size = 2 * math.ceil(3 * sigma) + 1
     return TF.gaussian_blur(x, [size, size], [sigma, sigma])
 
@@ -66,6 +74,8 @@ def conditions(dataset):
     out = [("original", "original", "original", 0.0, lambda x, g: x)]
 
     # Fixed sweeps of global brightness (shift) and contrast (scale), without and with clipping.
+    # The default arguments (mu=mu, a=a, ...) fix each value when the lambda is created; without
+    # them every lambda would use the last value of the loop.
     for clipped in (False, True):
         group = "clipped" if clipped else "affine"
         finish = (lambda y: y.clamp(0, 1)) if clipped else (lambda y: y)

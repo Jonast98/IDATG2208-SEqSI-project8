@@ -1,4 +1,6 @@
 """Datasets, the fixed train/validation split, and augmentation applied on the GPU."""
+
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +29,7 @@ def load(name, root):
     test = source(root, train=False, download=True)
     x = to_tensor(train.data)
     y = torch.as_tensor(train.targets)
+    # The split has its own seed, so every model in the study uses the same validation images.
     order = torch.randperm(len(x), generator=torch.Generator().manual_seed(SPLIT_SEED))
     val, tr = order[:VALIDATION_SIZE[name]], order[VALIDATION_SIZE[name]:]
     return {
@@ -39,6 +42,7 @@ def load(name, root):
 def load_cifar10c(root, corruption, severity):
     """One corruption at one severity (1-5) from the published CIFAR-10-C files."""
     folder = Path(root) / "CIFAR-10-C"
+    # Each file stacks the five severities in order, 10 000 test images each.
     rows = slice((severity - 1) * 10000, severity * 10000)
     images = np.load(folder / f"{corruption}.npy", mmap_mode="r")[rows]
     labels = np.load(folder / "labels.npy")[rows]
@@ -51,6 +55,7 @@ def random_crop_flip(x, pad=4):
     padded = F.pad(x, (pad, pad, pad, pad))
     top = torch.randint(0, 2 * pad + 1, (n,), device=x.device)
     left = torch.randint(0, 2 * pad + 1, (n,), device=x.device)
+    # Index the whole batch at once on the GPU instead of cropping one image at a time.
     rows = (top[:, None] + torch.arange(h, device=x.device))[:, None, :, None]
     cols = (left[:, None] + torch.arange(w, device=x.device))[:, None, None, :]
     batch = torch.arange(n, device=x.device)[:, None, None, None]

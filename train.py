@@ -3,6 +3,8 @@
 Example:
     python train.py --dataset cifar10 --data-root ../data
 """
+
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 import argparse
 import json
 import random
@@ -26,6 +28,7 @@ GRAD_CLIP = 1.0
 
 
 def set_seed(seed):
+    """Seed every random number generator in use, so a run can be repeated exactly."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -33,7 +36,7 @@ def set_seed(seed):
 
 
 def configure_torch():
-    # Deterministic kernels, and full float32 instead of TF32 so the invariance checks are exact.
+    """Use deterministic kernels, and full float32 instead of TF32 so the invariance checks are exact."""
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.allow_tf32 = False
@@ -50,6 +53,11 @@ def predict(model, x, batch_size=1000):
 
 
 def train_run(dataset, variant, seed, splits, device, epochs):
+    """Train one model.
+
+    Returns the weights of the epoch with the best clean validation accuracy, that epoch,
+    and the training loss and validation accuracy of every epoch.
+    """
     set_seed(seed)
     model = models.build(variant, data.IN_CHANNELS[dataset]).to(device)
     _, augmentation = models.VARIANTS[variant]
@@ -59,6 +67,7 @@ def train_run(dataset, variant, seed, splits, device, epochs):
     steps_per_epoch = len(x_train) // BATCH_SIZE
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE, momentum=MOMENTUM,
                                 weight_decay=WEIGHT_DECAY)
+    # Cosine decay to zero over all training steps; the scheduler is stepped once per batch.
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs * steps_per_epoch)
 
     history, best_accuracy, best_state = [], -1.0, None
@@ -86,6 +95,7 @@ def train_run(dataset, variant, seed, splits, device, epochs):
                         "val_accuracy": val_accuracy})
         if val_accuracy > best_accuracy:  # strict: keeps the first epoch if there is a tie
             best_accuracy = val_accuracy
+            # copy to the CPU, since state_dict() only refers to the weights that training keeps changing
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             best_epoch = epoch
     return best_state, best_epoch, history

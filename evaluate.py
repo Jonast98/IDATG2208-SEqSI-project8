@@ -6,6 +6,8 @@ invariance check to results/invariance_<dataset>.csv.
 Example:
     python evaluate.py --dataset cifar10 --data-root ../data
 """
+
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 import argparse
 import copy
 import csv
@@ -30,6 +32,7 @@ INVARIANCE_VARIANTS = ("standard", "seqsi", "seqsi_aug", "seqsi_shallow", "scale
 
 
 def expected_calibration_error(confidence, correct, bins=ECE_BINS):
+    """Gap between accuracy and mean confidence in equal-width confidence bins, weighted by bin size."""
     edges = torch.linspace(0, 1, bins + 1)
     error = 0.0
     for low, high in zip(edges[:-1], edges[1:]):
@@ -41,6 +44,7 @@ def expected_calibration_error(confidence, correct, bins=ECE_BINS):
 
 
 def metrics(logits, labels, clean_prediction):
+    """Accuracy, agreement with the clean prediction, mean confidence, ECE and NLL for one condition."""
     confidence, prediction = logits.softmax(1).max(1)
     correct = (prediction == labels).float()
     return {
@@ -53,6 +57,7 @@ def metrics(logits, labels, clean_prediction):
 
 
 def load_models(dataset, runs, device):
+    """Load every trained model for one dataset, keyed by (variant, seed)."""
     trained = {}
     for path in sorted(Path(runs, dataset).glob("*/seed*/model.pt")):
         variant, seed = path.parent.parent.name, int(path.parent.name.removeprefix("seed"))
@@ -84,6 +89,7 @@ def invariance_check(trained, x, batch_size=500):
     for (variant, seed), model in trained.items():
         if variant not in INVARIANCE_VARIANTS:
             continue
+        # A float64 copy, so rounding alone cannot change a prediction and the float32 model is left as it is.
         model64 = copy.deepcopy(model).double()
         device = next(model64.parameters()).device
         changed = {setting: 0 for setting in INVARIANCE_SETTINGS}
@@ -105,6 +111,7 @@ def invariance_check(trained, x, batch_size=500):
 
 
 def write_csv(path, rows):
+    """Write a list of dictionaries to a CSV file, with the keys as the header."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -130,6 +137,7 @@ def main():
     for name, group, family, level, images, labels in all_conditions(args.dataset, args.data_root):
         for (variant, seed), model in trained.items():
             logits = predict(model, images)
+            # "original" is the first condition, so the clean predictions exist before any corrupted one.
             if name == "original":
                 clean_prediction[(variant, seed)] = logits.argmax(1)
             rows.append({"dataset": args.dataset, "variant": variant, "seed": seed, "condition": name,

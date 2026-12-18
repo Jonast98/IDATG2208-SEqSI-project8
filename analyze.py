@@ -345,7 +345,9 @@ def figure_calibration(values, info, out):
 def figure_clipping(values, info, out):
     fig, axes = plt.subplots(1, 2, figsize=(7, 2.6), sharey=True)
     for column, dataset in enumerate(DATASETS):
-        clipped = conditions_in(info, dataset, "clipped", "shift") + conditions_in(info, dataset, "clipped", "scale")
+        # scaling with lambda < 1 keeps every pixel in [0, 1], so clipping changes nothing there
+        clipped = conditions_in(info, dataset, "clipped", "shift") + [
+            c for c in conditions_in(info, dataset, "clipped", "scale") if info[(dataset, c)][2] > 1]
         symbol = {"shift": "$\\mu$", "scale": "$\\lambda$"}
         labels = [f"{symbol[info[(dataset, c)][1]]}={info[(dataset, c)][2]:g}" for c in clipped]
         width = 0.8 / len(MAIN)
@@ -360,7 +362,8 @@ def figure_clipping(values, info, out):
             x = np.arange(len(clipped)) + (k - (len(MAIN) - 1) / 2) * width
             axes[column].bar(x, mean, width, yerr=half, color=COLORS[variant], label=NAMES[variant],
                              error_kw={"lw": 0.6})
-        axes[column].set_xticks(np.arange(len(clipped)), labels, rotation=60, fontsize=7)
+        axes[column].set_xticks(np.arange(len(clipped)), labels, rotation=45, ha="right",
+                                rotation_mode="anchor", fontsize=7)
         axes[column].axhline(0, color="black", lw=0.5)
         axes[column].set_title(DATASET_NAMES[dataset], fontsize=9)
     axes[0].set_ylabel("accuracy change\nfrom clipping (pp)")
@@ -368,6 +371,7 @@ def figure_clipping(values, info, out):
     fig.tight_layout()
     fig.savefig(out / "clipping.pdf")
     plt.close(fig)
+
 
 def figure_nonaffine(values, info, out):
     families = ("gamma", "noise", "blur", "jpeg")
@@ -391,6 +395,7 @@ def figure_nonaffine(values, info, out):
     fig.savefig(out / "nonaffine.pdf")
     plt.close(fig)
 
+
 def figure_cifar10c(values, info, out):
     corruptions = sorted({info[("cifar10", c)][1] for c in conditions_in(info, "cifar10", "cifar10c")})
     fig, axes = plt.subplots(1, len(corruptions), figsize=(7, 2.3), sharey=True)
@@ -404,6 +409,7 @@ def figure_cifar10c(values, info, out):
     fig.tight_layout()
     fig.savefig(out / "cifar10c.pdf")
     plt.close(fig)
+
 
 def figure_effects(tests, out):
     short = {"cifar10": "C10", "fashion_mnist": "FMNIST"}

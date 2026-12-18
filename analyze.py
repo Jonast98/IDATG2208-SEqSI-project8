@@ -369,9 +369,10 @@ def figure_clipping(values, info, out):
     fig.savefig(out / "clipping.pdf")
     plt.close(fig)
 
-
 def figure_nonaffine(values, info, out):
     families = ("gamma", "noise", "blur", "jpeg")
+    labels = {"gamma": "gamma $\\gamma$", "noise": "noise $\\sigma$", "blur": "blur $\\sigma$",
+              "jpeg": "JPEG quality"}
     fig, axes = plt.subplots(2, 4, figsize=(7.5, 3.8))
     for row, dataset in enumerate(DATASETS):
         for column, family in enumerate(families):
@@ -382,12 +383,13 @@ def figure_nonaffine(values, info, out):
                 axes[row, column].set_title(family, fontsize=9)
             if family == "jpeg":
                 axes[row, column].invert_xaxis()
+            if row == 1:
+                axes[row, column].set_xlabel(labels[family])
         axes[row, 0].set_ylabel(f"{DATASET_NAMES[dataset]}\naccuracy (%)")
-    axes[0, 0].legend(fontsize=6, frameon=False)
+    axes[0, 2].legend(fontsize=6, frameon=False, loc="upper right")
     fig.tight_layout()
     fig.savefig(out / "nonaffine.pdf")
     plt.close(fig)
-
 
 def figure_cifar10c(values, info, out):
     corruptions = sorted({info[("cifar10", c)][1] for c in conditions_in(info, "cifar10", "cifar10c")})
@@ -402,7 +404,6 @@ def figure_cifar10c(values, info, out):
     fig.tight_layout()
     fig.savefig(out / "cifar10c.pdf")
     plt.close(fig)
-
 
 def figure_effects(tests, out):
     short = {"cifar10": "C10", "fashion_mnist": "FMNIST"}

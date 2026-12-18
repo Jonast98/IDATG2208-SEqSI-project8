@@ -1,3 +1,4 @@
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 name: tests
 
 on: [push, pull_request]

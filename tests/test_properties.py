@@ -2,6 +2,8 @@
 
     python -m unittest discover tests
 """
+
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 import sys
 import unittest
 from pathlib import Path
@@ -15,6 +17,7 @@ import models  # noqa: E402
 
 
 def relative_error(a, b):
+    """Largest absolute difference relative to the largest value of b."""
     return ((a - b).abs().max() / b.abs().max()).item()
 
 

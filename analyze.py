@@ -5,6 +5,8 @@ and writes everything the report uses to results/ and figures/.
 
 The contrasts in CONTRASTS were fixed before any test-set result was computed.
 """
+
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 import argparse
 import csv
 import itertools
@@ -88,9 +90,10 @@ PAPER_NAMES = {
 }
 
 
-# ---------------------------------------------------------------- loading and endpoints
+# loading and endpoints
 
 def read_csv(path):
+    """Rows of a CSV file as a list of dictionaries."""
     with open(path, newline="") as f:
         return list(csv.DictReader(f))
 
@@ -107,6 +110,7 @@ def load_metrics(results, datasets=DATASETS):
 
 
 def conditions_in(info, dataset, group, family=None):
+    """Names of the conditions in one group (and family), sorted by level."""
     return sorted((c for (d, c), (g, f, _) in info.items()
                    if d == dataset and g == group and (family is None or f == family)),
                   key=lambda c: info[(dataset, c)][2])
@@ -139,10 +143,11 @@ def endpoint(values, info, dataset, variant, name, seed):
 
 
 def seeds_of(values, dataset, variant):
+    """Seeds for which a variant was trained on a dataset."""
     return sorted(values[(dataset, variant, "original", "accuracy")])
 
 
-# ---------------------------------------------------------------- statistics
+# statistics
 
 def mean_ci(sample):
     """Mean and half-width of the two-sided 95% t interval."""
@@ -158,6 +163,7 @@ def sign_flip_p(differences):
     d = np.asarray(differences, dtype=float)
     observed = abs(d.mean())
     patterns = np.array(list(itertools.product((1, -1), repeat=len(d))))
+    # a small tolerance so that patterns with the same mean also count when rounding differs
     return float(np.mean(np.abs((patterns * d).mean(axis=1)) >= observed - 1e-12))
 
 
@@ -172,6 +178,7 @@ def holm(p_values):
 
 
 def paired_tests(values, info):
+    """Run every prespecified comparison as a paired test over seeds, then Holm-correct all p-values together."""
     rows = []
     for dataset in DATASETS:
         contrasts = CONTRASTS + (CIFAR_ONLY_CONTRASTS if dataset == "cifar10" else [])
@@ -191,13 +198,15 @@ def paired_tests(values, info):
     return rows
 
 
-# ---------------------------------------------------------------- tables
+# tables
 
 def fmt(mean, half, digits=1):
+    """Mean and half-width as a LaTeX string."""
     return f"${mean:.{digits}f}{{\\pm}}{half:.{digits}f}$"
 
 
 def table(path, caption, label, header, rows, columns, size="\\small"):
+    """Write a booktabs LaTeX table; a row given as "midrule" becomes a horizontal rule."""
     lines = ["\\begin{table}[t]", "\\centering", size, f"\\caption{{{caption}}}", f"\\label{{{label}}}",
              f"\\begin{{tabular}}{{{columns}}}", "\\toprule", " & ".join(header) + " \\\\", "\\midrule"]
     for row in rows:
@@ -207,6 +216,7 @@ def table(path, caption, label, header, rows, columns, size="\\small"):
 
 
 def write_tables(values, info, tests, invariance, out):
+    """Write the report's comparison, endpoint, test and invariance tables to out."""
     # Reproduction against the paper (CIFAR-10).
     rows = []
     for condition, (paper_standard, paper_seqsi) in PAPER_TABLE3.items():
@@ -277,15 +287,17 @@ def write_tables(values, info, tests, invariance, out):
           "tab:invariance", ["Data", "Variant", "Shift", "Scale", "Both", "Max. deviation"], rows, "llcccc")
 
 
-# ---------------------------------------------------------------- figures
+# figures
 
 def curve(values, dataset, variant, conditions, metric="accuracy"):
+    """Mean and 95% half-width in percent over seeds, for each condition."""
     means, halves = zip(*[mean_ci(100 * np.array(list(values[(dataset, variant, c, metric)].values())))
                           for c in conditions])
     return np.array(means), np.array(halves)
 
 
 def plot_lines(ax, x, values, dataset, variants, conditions, metric="accuracy"):
+    """One line with a shaded 95% interval per variant."""
     for variant in variants:
         mean, half = curve(values, dataset, variant, conditions, metric)
         ax.plot(x, mean, marker="o", ms=3, lw=1.3, color=COLORS.get(variant), label=NAMES[variant])
@@ -293,6 +305,7 @@ def plot_lines(ax, x, values, dataset, variants, conditions, metric="accuracy"):
 
 
 def affine_axes(info, dataset, group):
+    """x values and conditions for the shift and scale plots, with the clean images at shift 0 and scale 1."""
     shifts = conditions_in(info, dataset, group, "shift")
     scales = conditions_in(info, dataset, group, "scale")
     shift_x = [info[(dataset, c)][2] for c in shifts]
@@ -306,6 +319,7 @@ def affine_axes(info, dataset, group):
 
 
 def figure_affine(values, info, out):
+    """Accuracy under global shifts and scales (affine_accuracy.pdf)."""
     fig, axes = plt.subplots(2, 2, figsize=(7, 4.6), sharey="row")
     for row, dataset in enumerate(DATASETS):
         (sx, sc), (kx, kc) = affine_axes(info, dataset, "affine")
@@ -322,6 +336,7 @@ def figure_affine(values, info, out):
 
 
 def figure_calibration(values, info, out):
+    """Mean confidence and ECE under global shifts and scales (calibration.pdf)."""
     variants = ("standard", "seqsi", "standard_aug", "standard_std")
     fig, axes = plt.subplots(2, 4, figsize=(7.5, 3.9), sharex="col")
     for k, dataset in enumerate(DATASETS):
@@ -343,6 +358,7 @@ def figure_calibration(values, info, out):
 
 
 def figure_clipping(values, info, out):
+    """Accuracy change when each global change is clipped to [0, 1] (clipping.pdf)."""
     fig, axes = plt.subplots(1, 2, figsize=(7, 2.6), sharey=True)
     for column, dataset in enumerate(DATASETS):
         # scaling with lambda < 1 keeps every pixel in [0, 1], so clipping changes nothing there
@@ -374,6 +390,7 @@ def figure_clipping(values, info, out):
 
 
 def figure_nonaffine(values, info, out):
+    """Accuracy under gamma, noise, blur and JPEG of increasing strength (nonaffine.pdf)."""
     families = ("gamma", "noise", "blur", "jpeg")
     labels = {"gamma": "gamma $\\gamma$", "noise": "noise $\\sigma$", "blur": "blur $\\sigma$",
               "jpeg": "JPEG quality"}
@@ -397,6 +414,7 @@ def figure_nonaffine(values, info, out):
 
 
 def figure_cifar10c(values, info, out):
+    """CIFAR-10-C accuracy by severity (cifar10c.pdf)."""
     corruptions = sorted({info[("cifar10", c)][1] for c in conditions_in(info, "cifar10", "cifar10c")})
     fig, axes = plt.subplots(1, len(corruptions), figsize=(7, 2.3), sharey=True)
     for ax, corruption in zip(axes, corruptions):
@@ -412,6 +430,7 @@ def figure_cifar10c(values, info, out):
 
 
 def figure_effects(tests, out):
+    """Forest plot of all paired comparisons (effects.pdf, not used in the report)."""
     short = {"cifar10": "C10", "fashion_mnist": "FMNIST"}
     fig, ax = plt.subplots(figsize=(7, 0.19 * len(tests) + 0.8))
     y = np.arange(len(tests))[::-1]
@@ -428,7 +447,7 @@ def figure_effects(tests, out):
     plt.close(fig)
 
 
-# ---------------------------------------------------------------- compute report
+# compute report
 
 def gpu_hours(runs, results):
     """Training and evaluation hours per dataset, and the GPU names, for one set of runs."""
@@ -446,6 +465,7 @@ def gpu_hours(runs, results):
 
 
 def compute_report(runs, results, long_runs, long_results):
+    """Recorded GPU hours of all runs, written as table_compute.tex and returned for compute.json."""
     training, evaluation, device = gpu_hours(runs, results)
     parts = [(DATASET_NAMES[d], training[d], evaluation.get(d, 0.0)) for d in DATASETS]
     report = {"training_hours": dict(training), "evaluation_hours": evaluation}
@@ -486,7 +506,7 @@ def write_long_table(values, info, long_results, out):
           size="\\footnotesize\n\\setlength{\\tabcolsep}{3.5pt}")
 
 
-# ---------------------------------------------------------------- main
+# main
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

@@ -5,6 +5,8 @@
 Completed training runs are skipped, so the command can simply be restarted after an interruption.
 Use --analysis-only to rebuild the tables and figures from existing results/ on a CPU.
 """
+
+# AI use: Claude (Anthropic) has been used as sparring partner for code inspiration. See the AI appendix of the report.
 import argparse
 import subprocess
 import sys
@@ -15,6 +17,7 @@ LONG_SEEDS = ("5", "7", "42")
 
 
 def run(*arguments):
+    """Run one step with the same Python interpreter, and stop if it fails."""
     print(">", "python", *arguments, flush=True)
     subprocess.run([sys.executable, *arguments], check=True)
 

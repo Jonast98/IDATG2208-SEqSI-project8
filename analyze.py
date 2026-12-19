@@ -247,13 +247,15 @@ def write_tables(values, info, tests, invariance, out):
                 for n in names])
         table(out / f"table_endpoints_{dataset}.tex",
               f"{DATASET_NAMES[dataset]}: endpoints in \\% (mean $\\pm$ 95\\% $t$ half-width, five seeds). "
-              "Affine, clipped and non-affine scores weight each family equally; CIFAR-10-C averages three "
-              "corruptions over severities 1--5 with equal weight. Spat./inv.: mean over the paper's spatially "
+              "Affine, clipped and non-affine scores weight each family equally; "
+              + ("CIFAR-10-C averages three corruptions over severities 1--5 with equal weight. "
+                 if dataset == "cifar10" else "")
+              + "Spat./inv.: mean over the paper's spatially "
               "varying affine and contrast-inversion conditions. ECE: expected calibration error over the affine "
               "conditions (lower is better).",
               f"tab:endpoints-{dataset}", ["Variant"] + [SHORT_ENDPOINTS[n] for n in names],
               rows, "l" + "c" * len(names), size="\\footnotesize\n\\setlength{\\tabcolsep}{3.5pt}")
-
+        
     # Paired tests.
     short = {"cifar10": "C10", "fashion_mnist": "FMNIST"}
     rows = [[short[t["dataset"]], f"{NAMES[t['left']]} $-$ {NAMES[t['right']]}",

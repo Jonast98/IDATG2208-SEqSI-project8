@@ -10,6 +10,8 @@ The project reproduces and extends SEqSI from Messaoudi et al.,
 The network then satisfies f(λx + μ) = λ f(x) for λ > 0, so a global change of brightness or contrast cannot
 change the predicted class.
 
+The authors' code is at <https://github.com/MounirMessaoudi/SEqSi>.
+
 I compare this built-in invariance with two simpler ways of getting it, brightness and contrast augmentation and
 per-image standardization, and look at what the guarantee does not cover. I trained 15 variants of a small CNN
 with five seeds each on CIFAR-10 and Fashion-MNIST (150 models), evaluated them under up to 63 test conditions
@@ -88,6 +90,7 @@ Where the report's tables and figures come from:
 | Tables 4 and 5, endpoints | `analyze.py` | `results/table_endpoints_*.tex` |
 | Table 6, 100-epoch runs | `run_all.py`, `analyze.py` | `results/table_long.tex` |
 | Table 7, all paired tests | `analyze.py` | `results/paired_tests.csv`, `results/table_tests.tex` |
+| Table 8, compute time | `analyze.py` | `results/table_compute.tex` |
 | Figures 1 to 5 | `analyze.py` | `figures/*.pdf` |
 
 ## Reproducibility

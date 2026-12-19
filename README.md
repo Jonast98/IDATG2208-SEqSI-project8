@@ -119,17 +119,17 @@ detail.
 ## Use of AI
 
 I used Claude (Anthropic) throughout the project to discuss ideas and get inspiration for how to implement different parts of the code.
-Some parts of the code were also written with help by Claude base on my description and the decisions I made along the way.
+Some parts of the code were also written with help from Claude, based on my description and the decisions I made along the way.
 I used it to discuss the design of the experiments, statistical analysis and visualizations, and to help with debugging.
 When working on the report, I mainly used Claude to check grammar, improve the wording and structure, and double-check the numbers against
-my results. I also used it to revise the report after i finished the report, for further feedback.
+my results. It also suggested drafts for some parts of the text, which I reviewed before editing the ones I used.
 
 From earlier assignments in this course, I already had some experience implementing gradient descent, cross-validation, preprocessing pipelines, 
-decision trees, SVM's and CNNs with He initialization, dropout and MC dropout. Having worked with these methods before made it easier 
-for me to understand the code and judge whether suggestions from Claude made sense when discussing these parts. I also went back to the lecture videoes,
-course material and teh paper when reviewing the suggestions. I ran all 150 training runs and every evaluation myself, and read, testen and documented each file.
+decision trees, SVMs and CNNs with He initialization, dropout and MC dropout. Having worked with these methods before made it easier 
+for me to understand the code and judge whether suggestions from Claude made sense when discussing these parts. I also went back to the lecture videos,
+course material and the paper when reviewing the suggestions. I ran all 150 training runs and every evaluation myself, and read, tested and documented each file.
 
-I made the final decisions throughout the project and take responsibility for the work i have submitted. I can explain how the code works and how 
-i obtained my results. My use of AI is described in more detail in the report and the accompanying appendix.
+I made the final decisions throughout the project and take responsibility for the work I have submitted. I can explain how the code works and how 
+I obtained my results. My use of AI is described in more detail in the report and the accompanying appendix.
 
 

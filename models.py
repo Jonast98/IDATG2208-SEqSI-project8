@@ -7,6 +7,7 @@ Every model variant in the study is a SmallCNN with some of these switches set (
 import torch
 from torch import nn
 
+
 # AI-assisted (Claude): zero-sum kernels for shift invariance.
 class ZeroSumConv2d(nn.Conv2d):
     """Convolution whose kernels sum to zero, so a constant added to the input has no effect."""

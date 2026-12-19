@@ -118,18 +118,18 @@ detail.
 
 ## Use of AI
 
-I used Claude (Anthropic) throughout the project as a sparring partner and as a tool. Claude has been used as for code inspiration
-and wrote some parts of the code in dialogue with me, based on my descriptions and choices. I have also used it to discuss design, 
-statistical analysis, visualizations, to debug, double check numbers in the report against results. I have also used it as a tool for writing the report, 
-mostly for checking grammar, language and structure/text polishing. 
+I used Claude (Anthropic) throughout the project to discuss ideas and get inspiration for how to implement different parts of the code.
+Some parts of the code were also written with help by Claude base on my description and the decisions I made along the way.
+I used it to discuss the design of the experiments, statistical analysis and visualizations, and to help with debugging.
+When working on the report, I mainly used Claude to check grammar, improve the wording and structure, and double-check the numbers against
+my results. I also used it to revise the report after i finished the report, for further feedback.
 
-In earlier assignments in this course I implemented gradient descent, cross-validation and preprocessing
-pipelines, decision trees and SVMs, and CNNs with He initialization, dropout and MC dropout. This made it
-possible for me to better review the code in this project and judge Claude's suggestions. I considered every
-suggestion carefully, using the literature, the lecture videos and what I have learned in the course to decide
-whether to follow it. I ran all 150 training runs and every evaluation myself, read, tested and documented each
-file, and checked the suggestions against the course material and the paper.
+From earlier assignments in this course, I already had some experience implementing gradient descent, cross-validation, preprocessing pipelines, 
+decision trees, SVM's and CNNs with He initialization, dropout and MC dropout. Having worked with these methods before made it easier 
+for me to understand the code and judge whether suggestions from Claude made sense when discussing these parts. I also went back to the lecture videoes,
+course material and teh paper when reviewing the suggestions. I ran all 150 training runs and every evaluation myself, and read, testen and documented each file.
 
-I made the final decisions, take responsibility for the content, and can explain every part of the code and
-the results. The AI statement in the report and its appendix describe this in more detail.
+I made the final decisions throughout the project and take responsibility for the work i have submitted. I can explain how the code works and how 
+i obtained my results. My use of AI is described in more detail in the report and the accompanying appendix.
+
 

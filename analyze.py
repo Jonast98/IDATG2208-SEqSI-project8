@@ -158,6 +158,7 @@ def mean_ci(sample):
     return float(sample.mean()), float(half)
 
 
+# AI-assisted (Claude): exact sign-flip test.
 def sign_flip_p(differences):
     """Exact two-sided p-value of the paired sign-flip test (all 2^n sign patterns)."""
     d = np.asarray(differences, dtype=float)
@@ -290,6 +291,7 @@ def write_tables(values, info, tests, invariance, out):
 
 # figures
 
+# AI-assisted (Claude): figure functions below.
 def curve(values, dataset, variant, conditions, metric="accuracy"):
     """Mean and 95% half-width in percent over seeds, for each condition."""
     means, halves = zip(*[mean_ci(100 * np.array(list(values[(dataset, variant, c, metric)].values())))

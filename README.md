@@ -118,11 +118,18 @@ detail.
 
 ## Use of AI
 
-I used Claude (Anthropic) as a sparring partner and as a tool throughout this project. It assisted with
-planning, discussions of architecture and experimental design, debugging, and organizing code and results.
-Claude has been used for code inspiration based on my descriptions and choices, and drafted much of
-the report text, which I then edited. It also contributed to the statistical analysis, the visualizations,
-grammar and editing. I considered every suggestion carefully and used the literature, lecture videos and what
-I have learned throughout the course to decide whether to follow suggestion or not. I ran all experiments myself, 
-read and tested the code, and checked the suggestions against the course material and the paper. I take responsibility
-for the report's content and can explain the choices made. The AI statement in the report and its appendix describe this in more detail.
+I used Claude (Anthropic) throughout the project as a sparring partner and as a tool. Claude has been used as for code inspiration
+and wrote some parts of the code in dialogue with me, based on my descriptions and choices. I have also used it to discuss design, 
+statistical analysis, visualizations, to debug, double check numbers in the report against results. I have also used it as a tool for writing the report, 
+mostly for checking grammar, language and structure/text polishing. 
+
+In earlier assignments in this course I implemented gradient descent, cross-validation and preprocessing
+pipelines, decision trees and SVMs, and CNNs with He initialization, dropout and MC dropout. This made it
+possible for me to better review the code in this project and judge Claude's suggestions. I considered every
+suggestion carefully, using the literature, the lecture videos and what I have learned in the course to decide
+whether to follow it. I ran all 150 training runs and every evaluation myself, read, tested and documented each
+file, and checked the suggestions against the course material and the paper.
+
+I made the final decisions, take responsibility for the content, and can explain every part of the code and
+the results. The AI statement in the report and its appendix describe this in more detail.
+

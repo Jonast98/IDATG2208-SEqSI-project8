@@ -22,7 +22,14 @@ def run(*arguments):
     subprocess.run([sys.executable, *arguments], check=True)
 
 
+# AI-assisted (Claude): pipeline that runs tests, training, evaluation and analysis in order.
 def main():
+    """Run the study step by step, stopping at the first step that fails.
+
+    Without --analysis-only: unit tests, training and evaluation on both datasets, the
+    exploratory 100-epoch runs, and then the analysis. With --analysis-only: only the
+    analysis, which rebuilds all tables and figures from the saved results.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-root", default="data")
     parser.add_argument("--analysis-only", action="store_true", help="only rebuild tables and figures")

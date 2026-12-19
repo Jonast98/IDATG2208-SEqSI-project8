@@ -52,6 +52,7 @@ def predict(model, x, batch_size=1000):
                       for i in range(0, len(x), batch_size)])
 
 
+# AI-assisted (Claude): training loop and best-epoch selection.
 def train_run(dataset, variant, seed, splits, device, epochs):
     """Train one model.
 
@@ -102,6 +103,10 @@ def train_run(dataset, variant, seed, splits, device, epochs):
 
 
 def main():
+    """Train every requested variant and seed, and save the weights and training history of each run.
+
+    Runs whose model.pt already exists are skipped, so an interrupted run can be restarted.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", choices=data.IN_CHANNELS, required=True)
     parser.add_argument("--data-root", default="data")

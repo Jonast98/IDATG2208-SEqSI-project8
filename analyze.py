@@ -177,6 +177,7 @@ def holm(p_values):
     return adjusted
 
 
+# AI-assisted (Claude): paired tests and Holm correction.
 def paired_tests(values, info):
     """Run every prespecified comparison as a paired test over seeds, then Holm-correct all p-values together."""
     rows = []
@@ -509,6 +510,11 @@ def write_long_table(values, info, long_results, out):
 # main
 
 def main():
+    """Build every result in the report from the saved metrics.
+
+    Runs the prespecified paired tests, writes summary.csv, all LaTeX tables and figures,
+    and the compute report, and prints how many comparisons are significant.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results", default="results")
     parser.add_argument("--runs", default="runs")

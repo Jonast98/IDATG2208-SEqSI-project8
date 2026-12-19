@@ -64,7 +64,7 @@ def jpeg(x, quality):
 
 
 def blur(x, sigma):
-    """ Gaussian blur with a kernel that covers three standard deviations on each side"""
+    """Gaussian blur with a kernel that covers three standard deviations on each side."""
     size = 2 * math.ceil(3 * sigma) + 1
     return TF.gaussian_blur(x, [size, size], [sigma, sigma])
 

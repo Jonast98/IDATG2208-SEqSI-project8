@@ -82,6 +82,7 @@ def all_conditions(dataset, data_root):
                 yield f"c10c_{corruption}_{severity}", "cifar10c", corruption, severity, images, labels
 
 
+# AI-assisted (Claude): float64 invariance check.
 @torch.no_grad()
 def invariance_check(trained, x, batch_size=500):
     """Changed predictions and logit deviation from f(a*x + b) = a*f(x), in float64 on all test images."""
@@ -120,6 +121,11 @@ def write_csv(path, rows):
 
 
 def main():
+    """Evaluate all trained models for one dataset under every test condition.
+
+    Writes the metrics per model and condition, the results of the float64 invariance check,
+    and the time each part took.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", choices=data.IN_CHANNELS, required=True)
     parser.add_argument("--data-root", default="data")

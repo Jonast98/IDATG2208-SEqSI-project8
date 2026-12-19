@@ -127,7 +127,8 @@ my results. It also suggested drafts for some parts of the text, which I reviewe
 From earlier assignments in this course, I already had some experience implementing gradient descent, cross-validation, preprocessing pipelines, 
 decision trees, SVMs and CNNs with He initialization, dropout and MC dropout. Having worked with these methods before made it easier 
 for me to understand the code and judge whether suggestions from Claude made sense when discussing these parts. I also went back to the lecture videos,
-course material and the paper when reviewing the suggestions. I ran all 150 training runs and every evaluation myself, and read, tested and documented each file.
+course material and the paper when reviewing the suggestions. Where a suggestion did not fit, I changed it, used only parts of it or left it out. 
+I ran all 150 training runs and every evaluation myself, and read, tested and documented each file.
 
 I made the final decisions throughout the project and take responsibility for the work I have submitted. I can explain how the code works and how 
 I obtained my results. My use of AI is described in more detail in the report and the accompanying appendix.

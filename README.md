@@ -127,13 +127,12 @@ I used it to discuss the design of the experiments, statistical analysis and vis
 When working on the report, I mainly used Claude to check grammar, improve the wording and structure, and double-check the numbers against
 my results. It also suggested drafts for some parts of the text, which I reviewed before editing the ones I used.
 
-From earlier assignments in this course, I already had some experience implementing gradient descent, cross-validation, preprocessing pipelines, 
-decision trees, SVMs and CNNs with He initialization, dropout and MC dropout. Having worked with these methods before made it easier 
-for me to understand the code and judge whether suggestions from Claude made sense when discussing these parts. I also went back to the lecture videos,
-course material and the paper when reviewing the suggestions. Where a suggestion did not fit, I changed it, used only parts of it or left it out. 
-I ran all 150 training runs and every evaluation myself, and read, tested and documented each file.
+From earlier assignments in this course, I already had some experience implementing gradient descent, cross-validation, preprocessing pipelines,
+decision trees, SVMs and CNNs with He initialization, dropout and MC dropout. Having worked with these methods before made it easier
+for me to understand the code and judge whether suggestions from Claude made sense. Although Claude was useful, I used it critically and
+checked its suggestions against the textbook, the lecture videos, the course material and the paper. Where a suggestion did not fit,
+I changed it, used only parts of it or left it out. I ran all 150 training runs and every evaluation myself, read and tested each file,
+and reviewed the documentation where I accepted Claude's suggestions.
 
-I made the final decisions throughout the project and take responsibility for the work I have submitted. I can explain how the code works and how 
+I made the final decisions throughout the project and take responsibility for the work I have submitted. I can explain how the code works and how
 I obtained my results. My use of AI is described in more detail in the report and the accompanying appendix.
-
-

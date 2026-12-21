@@ -73,7 +73,7 @@ evaluate.py        accuracy, confidence, ECE and NLL per condition, and the floa
 analyze.py         endpoints, the 54 paired tests with Holm correction, tables and figures
 run_all.py         runs everything in order
 tests/             17 unit tests
-runs/              training histories for the 150 main models (the weights are not included)
+runs/              training histories for the 150 main models (model weights are not stored on GitHub)
 runs_long/         training histories for the 100-epoch runs
 results/           metrics, test results, compute report and the LaTeX tables used in the report
 results_long/      metrics for the 100-epoch runs

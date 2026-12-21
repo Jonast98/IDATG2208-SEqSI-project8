@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Jonast98/IDATG2208-SEqSI-project8/actions/workflows/tests.yml/badge.svg)](https://github.com/Jonast98/IDATG2208-SEqSI-project8/actions/workflows/tests.yml)
 
-Portfolio project 8 in IDATG2208 Machine Learning at NTNU, autumn 2026. The report is in [`report.pdf`](report.pdf).
+Portfolio project 8 in IDATG2208 Introduction to Machine Learning at NTNU, autumn 2026. The report is in [`report.pdf`](report.pdf).
 
 The project reproduces and extends SEqSI from Messaoudi et al.,
 [Designing Affine-Invariant Neural Networks for Photometric Corruption Robustness and Generalization](https://proceedings.iclr.cc/paper_files/paper/2026/file/c9c54ac0dd5e942b99b2b51c297544fd-Paper-Conference.pdf)
@@ -35,8 +35,8 @@ and contrast changes without clipping. The other variants and endpoints are in `
   μ = 10. I checked this in float64 on all 10,000 test images.
 - The paper's main result also holds at this smaller scale. A random brightness shift costs the standard network
   41.6 points (40.6 in the paper), while SEqSI keeps its clean accuracy.
-- Per-image standardization gives the same invariance with equal or higher accuracy and better calibration.
-  Augmentation only helps within the range it was trained on.
+- Per-image standardization gives the same invariance with equal or slightly higher accuracy and better calibration, 
+  although most of its differences from SEqSI were not significant.
 - The guarantee applies to the predicted class and not to the confidence. Contrast changes SEqSI's confidence in
   the same way as a softmax temperature. It also does not cover clipped pixels or non-affine corruptions, and
   SEqSI was worse than the standard network under Gaussian noise.
